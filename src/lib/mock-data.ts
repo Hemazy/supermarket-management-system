@@ -49,8 +49,11 @@ export const MOCK_ORDERS: Order[] = [
       { productId: '1', name: 'Fresh Orange Juice', quantity: 2, price: 4.50 },
       { productId: '4', name: 'Whole Wheat Bread', quantity: 1, price: 2.50 }
     ],
-    totalAmount: 11.50,
+    subtotal: 11.50,
+    vat: 1.73,
+    totalAmount: 13.23,
     status: 'Delivered',
+    paymentMethod: 'Card',
     createdAt: '2024-03-20T10:00:00Z'
   },
   {
@@ -60,8 +63,11 @@ export const MOCK_ORDERS: Order[] = [
     items: [
       { productId: '2', name: 'Classic Potato Chips', quantity: 3, price: 2.99 }
     ],
-    totalAmount: 8.97,
-    status: 'Processing',
+    subtotal: 8.97,
+    vat: 1.35,
+    totalAmount: 10.32,
+    status: 'Completed',
+    paymentMethod: 'Cash',
     createdAt: '2024-03-21T14:30:00Z'
   },
   {
@@ -71,9 +77,26 @@ export const MOCK_ORDERS: Order[] = [
     items: [
       { productId: '1', name: 'Fresh Orange Juice', quantity: 5, price: 4.50 }
     ],
-    totalAmount: 22.50,
+    subtotal: 22.50,
+    vat: 3.38,
+    totalAmount: 25.88,
     status: 'Pending',
+    paymentMethod: 'Transfer',
     createdAt: '2024-03-22T09:15:00Z'
+  },
+  {
+    id: 'ORD-1004',
+    customerId: 'cust-4',
+    customerName: 'Sarah Williams',
+    items: [
+      { productId: '3', name: 'Eco-Friendly Dish Soap', quantity: 2, price: 3.25 }
+    ],
+    subtotal: 6.50,
+    vat: 0.98,
+    totalAmount: 7.48,
+    status: 'Cancelled',
+    paymentMethod: 'Card',
+    createdAt: '2024-03-23T16:45:00Z'
   }
 ];
 

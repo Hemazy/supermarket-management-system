@@ -1,20 +1,8 @@
 "use client"
 
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import { StatsGrid } from "@/components/dashboard/stats-grid";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow 
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { MOCK_ORDERS, BEST_SELLING_PRODUCTS, CUSTOMER_GROWTH_DATA, INVENTORY_DISTRIBUTION, MOCK_PRODUCTS, MOCK_EXPENSES } from "@/lib/mock-data";
-import { FinancialMetric } from "@/lib/types";
 import { 
   AreaChart, 
   Area, 
@@ -28,43 +16,14 @@ import {
   PieChart,
   Pie,
   Cell,
-  LineChart,
-  Line,
   Legend
 } from "recharts";
-import { AlertTriangle, Bell, CheckCircle2, Package, Receipt, ArrowRight, TrendingDown, Sparkles } from "lucide-react";
+import { Bell, Package, Receipt, ArrowRight, Sparkles } from "lucide-react";
 import Link from "next/link";
-
-// Fresh charts for a "new" system feel (Empty/Flat data)
-const revenueData = [
-  { name: 'Mon', revenue: 0, profit: 0 },
-  { name: 'Tue', revenue: 0, profit: 0 },
-  { name: 'Wed', revenue: 0, profit: 0 },
-  { name: 'Thu', revenue: 0, profit: 0 },
-  { name: 'Fri', revenue: 0, profit: 0 },
-  { name: 'Sat', revenue: 0, profit: 0 },
-  { name: 'Sun', revenue: 0, profit: 0 },
-];
-
-const salesVolumeData = [
-  { name: 'Mon', orders: 0 },
-  { name: 'Tue', orders: 0 },
-  { name: 'Wed', orders: 0 },
-  { name: 'Thu', orders: 0 },
-  { name: 'Fri', orders: 0 },
-  { name: 'Sat', orders: 0 },
-  { name: 'Sun', orders: 0 },
-];
-
-const dashboardMetrics: FinancialMetric[] = [
-  { label: 'Total Sales Today', value: 0, change: 0, type: 'currency' },
-  { label: 'Revenue This Month', value: 0, change: 0, type: 'currency' },
-  { label: 'Expenses', value: 0, change: 0, type: 'currency' },
-  { label: 'Net Profit', value: 0, change: 0, type: 'currency' },
-  { label: 'Taxable Income', value: 0, change: 0, type: 'currency' },
-  { label: 'Low Stock Alerts', value: 0, change: 0, type: 'number' },
-  { label: 'Customer Growth', value: 0, change: 0, type: 'number' },
-];
+import { useFirestore, useCollection } from "@/firebase";
+import { collection } from "firebase/firestore";
+import { Product, Order, Expense, FinancialMetric } from "@/lib/types";
+import { Button } from "@/components/ui/button";
 
 const CHART_COLORS = [
   'hsl(var(--chart-1))',
@@ -74,10 +33,48 @@ const CHART_COLORS = [
 ];
 
 export default function DashboardPage() {
-  const lowStockCount = useMemo(() => MOCK_PRODUCTS.filter(p => p.stock <= p.minStockLevel).length, []);
-  const pendingOrdersCount = useMemo(() => MOCK_ORDERS.filter(o => o.status === 'Pending').length, []);
-  const pendingExpensesCount = useMemo(() => MOCK_EXPENSES.filter(e => e.status === 'Pending').length, []);
-  const totalPendingExpenseAmount = useMemo(() => MOCK_EXPENSES.filter(e => e.status === 'Pending').reduce((sum, e) => sum + e.amount, 0), []);
+  const firestore = useFirestore();
+  const productsQuery = useMemo(() => firestore ? collection(firestore, 'products') : null, [firestore]);
+  const ordersQuery = useMemo(() => firestore ? collection(firestore, 'orders') : null, [firestore]);
+  const expensesQuery = useMemo(() => firestore ? collection(firestore, 'expenses') : null, [firestore]);
+
+  const { data: products } = useCollection<Product>(productsQuery);
+  const { data: orders } = useCollection<Order>(ordersQuery);
+  const { data: expenses } = useCollection<Expense>(expensesQuery);
+
+  const lowStockCount = useMemo(() => products?.filter(p => p.stock <= p.minStockLevel).length || 0, [products]);
+  const pendingOrdersCount = useMemo(() => orders?.filter(o => o.status === 'Pending').length || 0, [orders]);
+  const pendingExpensesCount = useMemo(() => expenses?.filter(e => e.status === 'Pending').length || 0, [expenses]);
+  const totalPendingExpenseAmount = useMemo(() => expenses?.filter(e => e.status === 'Pending').reduce((sum, e) => sum + e.amount, 0) || 0, [expenses]);
+
+  const metrics: FinancialMetric[] = useMemo(() => {
+    const totalSalesToday = orders?.filter(o => {
+      const today = new Date().toISOString().split('T')[0];
+      return o.createdAt.split('T')[0] === today;
+    }).reduce((sum, o) => sum + o.totalAmount, 0) || 0;
+
+    const totalRevenueMonth = orders?.reduce((sum, o) => sum + o.totalAmount, 0) || 0;
+    const totalExpenses = expenses?.reduce((sum, e) => sum + e.amount, 0) || 0;
+    const netProfit = totalRevenueMonth - totalExpenses;
+
+    return [
+      { label: 'Total Sales Today', value: totalSalesToday, change: 0, type: 'currency' },
+      { label: 'Revenue This Month', value: totalRevenueMonth, change: 0, type: 'currency' },
+      { label: 'Expenses', value: totalExpenses, change: 0, type: 'currency' },
+      { label: 'Net Profit', value: netProfit, change: 0, type: 'currency' },
+      { label: 'Low Stock Alerts', value: lowStockCount, change: 0, type: 'number' },
+      { label: 'Orders', value: orders?.length || 0, change: 0, type: 'number' },
+    ];
+  }, [orders, expenses, lowStockCount]);
+
+  const inventoryDistribution = useMemo(() => {
+    if (!products) return [];
+    const categories: Record<string, number> = {};
+    products.forEach(p => {
+      categories[p.category] = (categories[p.category] || 0) + 1;
+    });
+    return Object.entries(categories).map(([name, value]) => ({ name, value }));
+  }, [products]);
 
   return (
     <div className="space-y-8 p-6 pb-24 h-full overflow-y-auto bg-muted/20 animate-in fade-in duration-500">
@@ -87,13 +84,13 @@ export default function DashboardPage() {
           <p className="text-muted-foreground font-body">Real-time performance analytics and operational overview.</p>
         </div>
         <div className="flex gap-2 animate-in slide-in-from-right duration-700">
-          <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 px-3 py-1">
-            <span className="relative flex h-2 w-2 mr-2">
+          <div className="flex items-center gap-2 px-3 py-1 rounded-full border bg-background text-primary text-xs font-bold">
+            <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
             </span>
-            Live System Monitoring
-          </Badge>
+            System Live
+          </div>
         </div>
       </div>
 
@@ -124,90 +121,20 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      <StatsGrid metrics={dashboardMetrics} />
+      <StatsGrid metrics={metrics} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="bg-white border-none shadow-sm animate-in zoom-in-95 duration-700 hover:shadow-md transition-shadow">
           <CardHeader>
-            <CardTitle className="text-lg font-bold">Revenue & Profit Growth</CardTitle>
-            <CardDescription>Daily financial performance for the current week.</CardDescription>
-          </CardHeader>
-          <CardContent className="h-[350px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={revenueData}>
-                <defs>
-                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.8}/>
-                    <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} />
-                <YAxis axisLine={false} tickLine={false} tickFormatter={(val) => `₦${val/1000}k`} />
-                <Tooltip 
-                  contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)'}}
-                />
-                <Legend />
-                <Area 
-                  type="monotone" 
-                  dataKey="revenue" 
-                  name="Revenue" 
-                  stroke="hsl(var(--primary))" 
-                  fillOpacity={1} 
-                  fill="url(#colorRevenue)" 
-                />
-                <Area 
-                  type="monotone" 
-                  dataKey="profit" 
-                  name="Net Profit" 
-                  stroke="hsl(var(--secondary))" 
-                  fillOpacity={0.3} 
-                  fill="hsl(var(--secondary))" 
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-white border-none shadow-sm animate-in zoom-in-95 duration-700 hover:shadow-md transition-shadow">
-          <CardHeader>
-            <CardTitle className="text-lg font-bold">Sales Volume</CardTitle>
-            <CardDescription>Number of completed orders per day.</CardDescription>
-          </CardHeader>
-          <CardContent className="h-[350px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={salesVolumeData}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} />
-                <YAxis axisLine={false} tickLine={false} />
-                <Tooltip 
-                  cursor={{fill: 'hsl(var(--muted))', opacity: 0.4}}
-                  contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)'}}
-                />
-                <Bar 
-                  dataKey="orders" 
-                  name="Total Orders" 
-                  fill="hsl(var(--secondary))" 
-                  radius={[4, 4, 0, 0]} 
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-7">
-        <Card className="lg:col-span-3 bg-white border-none shadow-sm animate-in slide-in-from-left duration-700 hover:shadow-md transition-shadow">
-          <CardHeader>
             <CardTitle className="text-lg font-bold">Inventory Distribution</CardTitle>
-            <CardDescription>Stock levels across major categories.</CardDescription>
+            <CardDescription>Stock diversity across major departments.</CardDescription>
           </CardHeader>
           <CardContent className="h-[350px]">
-            {INVENTORY_DISTRIBUTION.length > 0 ? (
+            {inventoryDistribution.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={INVENTORY_DISTRIBUTION}
+                    data={inventoryDistribution}
                     cx="50%"
                     cy="50%"
                     innerRadius={60}
@@ -215,7 +142,7 @@ export default function DashboardPage() {
                     paddingAngle={5}
                     dataKey="value"
                   >
-                    {INVENTORY_DISTRIBUTION.map((entry, index) => (
+                    {inventoryDistribution.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                     ))}
                   </Pie>
@@ -226,13 +153,13 @@ export default function DashboardPage() {
             ) : (
               <div className="flex flex-col items-center justify-center h-full text-muted-foreground opacity-50 space-y-2">
                 <Package className="h-12 w-12" />
-                <p>No inventory data yet</p>
+                <p>Add products to see distribution</p>
               </div>
             )}
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-4 bg-white border-none shadow-sm animate-in slide-in-from-right duration-700 hover:shadow-md transition-shadow">
+        <Card className="bg-white border-none shadow-sm animate-in zoom-in-95 duration-700 hover:shadow-md transition-shadow">
           <CardHeader>
             <CardTitle className="text-lg font-bold">System Event Log</CardTitle>
             <CardDescription>Recent automated audit and inventory events.</CardDescription>

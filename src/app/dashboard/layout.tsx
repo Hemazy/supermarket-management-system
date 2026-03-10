@@ -2,7 +2,7 @@
 
 import { useSession } from "@/lib/store";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { 
   LayoutDashboard, 
@@ -34,21 +34,35 @@ import {
   SidebarGroupContent,
   SidebarSeparator
 } from "@/components/ui/sidebar";
-import { MOCK_PRODUCTS, MOCK_ORDERS, MOCK_EXPENSES } from "@/lib/mock-data";
+import { useFirestore, useCollection } from "@/firebase";
+import { collection } from "firebase/firestore";
+import { Product, Order, Expense } from "@/lib/types";
+import { toast } from "@/hooks/use-toast";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useSession();
   const router = useRouter();
+  const firestore = useFirestore();
 
-  // Redirect removed to allow open access to the dashboard.
+  const productsQuery = useMemo(() => firestore ? collection(firestore, 'products') : null, [firestore]);
+  const ordersQuery = useMemo(() => firestore ? collection(firestore, 'orders') : null, [firestore]);
+  const expensesQuery = useMemo(() => firestore ? collection(firestore, 'expenses') : null, [firestore]);
+
+  const { data: products } = useCollection<Product>(productsQuery);
+  const { data: orders } = useCollection<Order>(ordersQuery);
+  const { data: expenses } = useCollection<Expense>(expensesQuery);
+
+  const [dismissedCount, setDismissedCount] = useState(0);
 
   const alertCount = useMemo(() => {
-    // In a production app, these would come from live counts
-    const lowStock = 5; 
-    const pendingOrders = 3;
-    const pendingExpenses = 2;
-    return lowStock + pendingOrders + pendingExpenses;
-  }, []);
+    if (!products || !orders || !expenses) return 0;
+    
+    const lowStock = products.filter(p => p.stock <= p.minStockLevel).length;
+    const pendingOrders = orders.filter(o => o.status === 'Pending').length;
+    const pendingExpenses = expenses.filter(e => e.status === 'Pending').length;
+    
+    return Math.max(0, (lowStock + pendingOrders + pendingExpenses) - dismissedCount);
+  }, [products, orders, expenses, dismissedCount]);
 
   const navigation = [
     { name: 'Overview', href: '/dashboard', icon: LayoutDashboard },
@@ -62,6 +76,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const handleLogout = async () => {
     await logout();
     router.push('/');
+  };
+
+  const handleClearNotifications = () => {
+    if (alertCount > 0) {
+      setDismissedCount(prev => prev + alertCount);
+      toast({
+        title: "Notifications Cleared",
+        description: "Your alert view has been refreshed.",
+      });
+    }
   };
 
   return (
@@ -121,24 +145,29 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <div className="flex items-center gap-4">
               <SidebarTrigger />
               <Separator orientation="vertical" className="h-4" />
-              <h2 className="text-sm font-medium text-muted-foreground">Admin Portal / {user?.role || 'Guest'}</h2>
+              <h2 className="text-sm font-medium text-muted-foreground">Admin Portal / {user?.role || 'Admin'}</h2>
             </div>
             <div className="flex items-center gap-4">
-              <Button variant="ghost" size="icon" className="relative">
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="relative hover:bg-muted transition-colors"
+                onClick={handleClearNotifications}
+              >
                 <Bell className="h-5 w-5" />
                 {alertCount > 0 && (
-                  <span className="absolute top-2 right-2 h-4 w-4 bg-destructive text-[10px] text-white rounded-full border-2 border-background flex items-center justify-center font-bold">
+                  <span className="absolute top-2 right-2 h-4 w-4 bg-destructive text-[10px] text-white rounded-full border-2 border-background flex items-center justify-center font-bold animate-pulse">
                     {alertCount}
                   </span>
                 )}
               </Button>
               <div className="flex items-center gap-2 border-l pl-4">
                 <div className="flex flex-col items-end">
-                  <span className="text-sm font-semibold">{user?.name || 'Demo User'}</span>
-                  <span className="text-xs text-muted-foreground">{user?.role || 'Staff'}</span>
+                  <span className="text-sm font-semibold">{user?.name || 'System Admin'}</span>
+                  <span className="text-xs text-muted-foreground">{user?.role || 'Admin'}</span>
                 </div>
                 <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
-                  {(user?.name || 'D')[0]}
+                  {(user?.name || 'A')[0]}
                 </div>
               </div>
             </div>

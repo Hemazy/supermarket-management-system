@@ -73,6 +73,29 @@
         "lastActive": { "type": "string", "format": "date-time" }
       },
       "required": ["name", "email", "role", "status"]
+    },
+    "GlobalSettings": {
+      "title": "GlobalSettings",
+      "description": "System-wide configuration parameters.",
+      "type": "object",
+      "properties": {
+        "adminName": { "type": "string" },
+        "adminEmail": { "type": "string" },
+        "adminPhone": { "type": "string" },
+        "businessName": { "type": "string" },
+        "address": { "type": "string" },
+        "currency": { "type": "string" },
+        "vatRate": { "type": "string" },
+        "tin": { "type": "string" },
+        "autoTax": { "type": "boolean" },
+        "profitMode": { "type": "string" },
+        "lowStockThreshold": { "type": "string" },
+        "emailAlerts": { "type": "boolean" },
+        "systemAlerts": { "type": "boolean" },
+        "theme": { "type": "string" },
+        "language": { "type": "string" },
+        "timezone": { "type": "string" }
+      }
     }
   },
   "auth": {
@@ -94,6 +117,10 @@
     "/staff/{staffId}": {
       "schema": "#/backend/entities/StaffMember",
       "description": "Staff account records."
+    },
+    "/settings/global": {
+      "schema": "#/backend/entities/GlobalSettings",
+      "description": "Singleton document for global application settings."
     }
   }
 }

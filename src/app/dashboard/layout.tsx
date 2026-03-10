@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useSession } from "@/lib/store";
@@ -39,6 +40,8 @@ import { collection } from "firebase/firestore";
 import { Product, Order, Expense } from "@/lib/types";
 import { toast } from "@/hooks/use-toast";
 
+const DISMISSED_COUNT_KEY = 'marketflow_dismissed_notifications';
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useSession();
   const router = useRouter();
@@ -54,6 +57,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   const [dismissedCount, setDismissedCount] = useState(0);
 
+  useEffect(() => {
+    const saved = localStorage.getItem(DISMISSED_COUNT_KEY);
+    if (saved) setDismissedCount(parseInt(saved));
+  }, []);
+
   const alertCount = useMemo(() => {
     if (!products || !orders || !expenses) return 0;
     
@@ -61,7 +69,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const pendingOrders = orders.filter(o => o.status === 'Pending').length;
     const pendingExpenses = expenses.filter(e => e.status === 'Pending').length;
     
-    return Math.max(0, (lowStock + pendingOrders + pendingExpenses) - dismissedCount);
+    const totalCurrentAlerts = lowStock + pendingOrders + pendingExpenses;
+    return Math.max(0, totalCurrentAlerts - dismissedCount);
   }, [products, orders, expenses, dismissedCount]);
 
   const navigation = [
@@ -80,7 +89,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   const handleClearNotifications = () => {
     if (alertCount > 0) {
-      setDismissedCount(prev => prev + alertCount);
+      const newDismissedCount = dismissedCount + alertCount;
+      setDismissedCount(newDismissedCount);
+      localStorage.setItem(DISMISSED_COUNT_KEY, newDismissedCount.toString());
       toast({
         title: "Notifications Cleared",
         description: "Your alert view has been refreshed.",

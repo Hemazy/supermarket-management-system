@@ -1,3 +1,4 @@
+
 "use client"
 
 import { StatsGrid } from "@/components/dashboard/stats-grid";
@@ -31,14 +32,31 @@ import {
   Legend
 } from "recharts";
 
-const performanceData = [
-  { name: 'Mon', sales: 4000, profit: 2400, expenses: 1600 },
-  { name: 'Tue', sales: 3000, profit: 1398, expenses: 1602 },
-  { name: 'Wed', sales: 9000, profit: 6800, expenses: 2200 },
-  { name: 'Thu', sales: 2780, profit: 1908, expenses: 872 },
-  { name: 'Fri', sales: 1890, profit: 1200, expenses: 690 },
-  { name: 'Sat', sales: 5390, profit: 3800, expenses: 1590 },
-  { name: 'Sun', sales: 3490, profit: 2300, expenses: 1190 },
+const revenueData = [
+  { name: 'Mon', revenue: 4000, profit: 2400 },
+  { name: 'Tue', revenue: 3000, profit: 1398 },
+  { name: 'Wed', revenue: 9000, profit: 6800 },
+  { name: 'Thu', revenue: 2780, profit: 1908 },
+  { name: 'Fri', revenue: 1890, profit: 1200 },
+  { name: 'Sat', revenue: 5390, profit: 3800 },
+  { name: 'Sun', revenue: 3490, profit: 2300 },
+];
+
+const salesVolumeData = [
+  { name: 'Mon', orders: 120 },
+  { name: 'Tue', orders: 98 },
+  { name: 'Wed', orders: 250 },
+  { name: 'Thu', orders: 110 },
+  { name: 'Fri', orders: 85 },
+  { name: 'Sat', orders: 210 },
+  { name: 'Sun', orders: 145 },
+];
+
+const profitExpenseData = [
+  { name: 'Week 1', profit: 15400, expenses: 8200 },
+  { name: 'Week 2', profit: 12100, expenses: 7900 },
+  { name: 'Week 3', profit: 18900, expenses: 9100 },
+  { name: 'Week 4', profit: 16500, expenses: 8800 },
 ];
 
 const dashboardMetrics: FinancialMetric[] = [
@@ -51,7 +69,12 @@ const dashboardMetrics: FinancialMetric[] = [
   { label: 'Customer Growth', value: 145, change: 10.4, type: 'number' },
 ];
 
-const COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accent))', '#9333ea'];
+const CHART_COLORS = [
+  'hsl(var(--chart-1))',
+  'hsl(var(--chart-2))',
+  'hsl(var(--chart-3))',
+  'hsl(var(--chart-4))'
+];
 
 export default function DashboardPage() {
   return (
@@ -63,24 +86,20 @@ export default function DashboardPage() {
 
       <StatsGrid metrics={dashboardMetrics} />
 
-      <div className="grid gap-6 lg:grid-cols-7">
-        {/* Main Sales Performance */}
-        <Card className="lg:col-span-4">
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Revenue Chart */}
+        <Card>
           <CardHeader>
-            <CardTitle>Financial Performance</CardTitle>
-            <CardDescription>Daily revenue, profit, and expenses for the current week.</CardDescription>
+            <CardTitle>Revenue & Profit Growth</CardTitle>
+            <CardDescription>Daily financial performance for the current week.</CardDescription>
           </CardHeader>
           <CardContent className="h-[350px]">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={performanceData}>
+              <AreaChart data={revenueData}>
                 <defs>
-                  <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.8}/>
                     <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
-                  </linearGradient>
-                  <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="hsl(var(--secondary))" stopOpacity={0.8}/>
-                    <stop offset="95%" stopColor="hsl(var(--secondary))" stopOpacity={0}/>
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -88,13 +107,53 @@ export default function DashboardPage() {
                 <YAxis />
                 <Tooltip />
                 <Legend />
-                <Area type="monotone" dataKey="sales" name="Total Sales" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorSales)" />
-                <Area type="monotone" dataKey="profit" name="Net Profit" stroke="hsl(var(--secondary))" fillOpacity={1} fill="url(#colorProfit)" />
+                <Area 
+                  type="monotone" 
+                  dataKey="revenue" 
+                  name="Revenue" 
+                  stroke="hsl(var(--primary))" 
+                  fillOpacity={1} 
+                  fill="url(#colorRevenue)" 
+                />
+                <Area 
+                  type="monotone" 
+                  dataKey="profit" 
+                  name="Net Profit" 
+                  stroke="hsl(var(--secondary))" 
+                  fillOpacity={0.3} 
+                  fill="hsl(var(--secondary))" 
+                />
               </AreaChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
 
+        {/* Sales Volume Chart */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Sales Volume</CardTitle>
+            <CardDescription>Number of completed orders per day.</CardDescription>
+          </CardHeader>
+          <CardContent className="h-[350px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={salesVolumeData}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="name" />
+                <YAxis />
+                <Tooltip />
+                <Bar 
+                  dataKey="orders" 
+                  name="Total Orders" 
+                  fill="hsl(var(--secondary))" 
+                  radius={[4, 4, 0, 0]} 
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-7">
         {/* Inventory Distribution */}
         <Card className="lg:col-span-3">
           <CardHeader>
@@ -114,12 +173,33 @@ export default function DashboardPage() {
                   dataKey="value"
                 >
                   {INVENTORY_DISTRIBUTION.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                   ))}
                 </Pie>
                 <Tooltip />
                 <Legend />
               </PieChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        {/* Profit vs Expenses Bar Chart */}
+        <Card className="lg:col-span-4">
+          <CardHeader>
+            <CardTitle>Profit vs Expenses</CardTitle>
+            <CardDescription>Comparative breakdown of weekly operational efficiency.</CardDescription>
+          </CardHeader>
+          <CardContent className="h-[350px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={profitExpenseData}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="name" />
+                <YAxis />
+                <Tooltip />
+                <Legend />
+                <Bar dataKey="profit" name="Net Profit" fill="hsl(var(--chart-2))" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="expenses" name="Expenses" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
+              </BarChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
@@ -142,6 +222,7 @@ export default function DashboardPage() {
                 <Line 
                   type="monotone" 
                   dataKey="customers" 
+                  name="New Customers"
                   stroke="hsl(var(--primary))" 
                   strokeWidth={2} 
                   dot={{ r: 4, fill: "hsl(var(--primary))" }}
@@ -152,31 +233,8 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        {/* Profit vs Expenses Bar Chart */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Profit vs Expenses</CardTitle>
-            <CardDescription>Comparative breakdown of operational efficiency.</CardDescription>
-          </CardHeader>
-          <CardContent className="h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={performanceData}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="name" />
-                <YAxis />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="profit" name="Profit" fill="hsl(var(--secondary))" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="expenses" name="Expenses" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-7">
         {/* Best Selling Products */}
-        <Card className="lg:col-span-4">
+        <Card>
           <CardHeader>
             <CardTitle>Best Selling Products</CardTitle>
             <CardDescription>Top performers by sales volume.</CardDescription>
@@ -202,7 +260,9 @@ export default function DashboardPage() {
             </Table>
           </CardContent>
         </Card>
+      </div>
 
+      <div className="grid gap-6 lg:grid-cols-7">
         {/* Recent Orders Short List */}
         <Card className="lg:col-span-3">
           <CardHeader>
@@ -231,41 +291,47 @@ export default function DashboardPage() {
             </div>
           </CardContent>
         </Card>
-      </div>
 
-      {/* Inventory Low Stock Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Critical Inventory Alerts</CardTitle>
-          <CardDescription>Items that require immediate restocking.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Product</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Current Stock</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              <TableRow>
-                <TableCell className="font-medium">Eco-Friendly Dish Soap</TableCell>
-                <TableCell>Household items</TableCell>
-                <TableCell className="text-destructive font-bold">8 units</TableCell>
-                <TableCell><Badge variant="destructive">Critical</Badge></TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell className="font-medium">Whole Wheat Bread</TableCell>
-                <TableCell>Groceries</TableCell>
-                <TableCell className="text-yellow-600 font-bold">25 units</TableCell>
-                <TableCell><Badge variant="secondary">Restock Soon</Badge></TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+        {/* Inventory Low Stock Table */}
+        <Card className="lg:col-span-4">
+          <CardHeader>
+            <CardTitle>Critical Inventory Alerts</CardTitle>
+            <CardDescription>Items that require immediate restocking.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Product</TableHead>
+                  <TableHead>Category</TableHead>
+                  <TableHead>Current Stock</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow>
+                  <TableCell className="font-medium">Eco-Friendly Dish Soap</TableCell>
+                  <TableCell>Household items</TableCell>
+                  <TableCell className="text-destructive font-bold">8 units</TableCell>
+                  <TableCell><Badge variant="destructive">Critical</Badge></TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell className="font-medium">Whole Wheat Bread</TableCell>
+                  <TableCell>Groceries</TableCell>
+                  <TableCell className="text-yellow-600 font-bold">25 units</TableCell>
+                  <TableCell><Badge variant="secondary">Restock Soon</Badge></TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell className="font-medium">Organic Almond Milk</TableCell>
+                  <TableCell>Beverages</TableCell>
+                  <TableCell className="text-destructive font-bold">4 units</TableCell>
+                  <TableCell><Badge variant="destructive">Critical</Badge></TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

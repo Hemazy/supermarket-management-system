@@ -5,7 +5,9 @@ export interface Product {
   name: string;
   category: ProductCategory;
   price: number;
+  costPrice: number;
   stock: number;
+  minStockLevel: number;
   image: string;
   description: string;
   taglines?: string[];

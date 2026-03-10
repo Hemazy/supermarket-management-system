@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { 
   Dialog, 
   DialogContent, 
@@ -14,20 +14,44 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sparkles, Loader2, Plus } from "lucide-react";
+import { Sparkles, Loader2, Plus, Edit2 } from "lucide-react";
 import { generateProductDescription } from "@/ai/flows/ai-product-description-generation";
 import { toast } from "@/hooks/use-toast";
+import { Product } from "@/lib/types";
 
-export function ProductDialog() {
+interface ProductDialogProps {
+  product?: Product;
+  trigger?: React.ReactNode;
+}
+
+export function ProductDialog({ product, trigger }: ProductDialogProps) {
+  const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [productData, setProductData] = useState({
-    name: "",
-    category: "Groceries",
-    price: "",
-    stock: "",
+    name: product?.name || "",
+    category: product?.category || "Groceries",
+    price: product?.price.toString() || "",
+    costPrice: product?.costPrice.toString() || "",
+    stock: product?.stock.toString() || "",
+    minStockLevel: product?.minStockLevel.toString() || "10",
     features: "",
-    description: ""
+    description: product?.description || ""
   });
+
+  useEffect(() => {
+    if (product) {
+      setProductData({
+        name: product.name,
+        category: product.category,
+        price: product.price.toString(),
+        costPrice: product.costPrice.toString(),
+        stock: product.stock.toString(),
+        minStockLevel: product.minStockLevel.toString(),
+        features: "",
+        description: product.description
+      });
+    }
+  }, [product]);
 
   const handleAiGenerate = async () => {
     if (!productData.name || !productData.features) {
@@ -67,18 +91,28 @@ export function ProductDialog() {
     }
   };
 
+  const handleSave = () => {
+    toast({
+      title: product ? "Product Updated" : "Product Created",
+      description: `${productData.name} has been saved successfully.`,
+    });
+    setIsOpen(false);
+  };
+
   return (
-    <Dialog>
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button className="gap-2">
-          <Plus className="h-4 w-4" /> Add Product
-        </Button>
+        {trigger || (
+          <Button className="gap-2">
+            <Plus className="h-4 w-4" /> Add Product
+          </Button>
+        )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Add New Product</DialogTitle>
+          <DialogTitle>{product ? "Edit Product" : "Add New Product"}</DialogTitle>
         </DialogHeader>
-        <div className="grid gap-4 py-4">
+        <div className="grid gap-6 py-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="name">Product Name</Label>
@@ -92,7 +126,7 @@ export function ProductDialog() {
             <div className="space-y-2">
               <Label htmlFor="category">Category</Label>
               <Select 
-                onValueChange={(val) => setProductData({...productData, category: val})}
+                onValueChange={(val) => setProductData({...productData, category: val as any})}
                 defaultValue={productData.category}
               >
                 <SelectTrigger>
@@ -110,7 +144,17 @@ export function ProductDialog() {
           
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="price">Price ($)</Label>
+              <Label htmlFor="costPrice">Cost Price ($)</Label>
+              <Input 
+                id="costPrice" 
+                type="number" 
+                placeholder="0.00"
+                value={productData.costPrice}
+                onChange={(e) => setProductData({...productData, costPrice: e.target.value})}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="price">Retail Price ($)</Label>
               <Input 
                 id="price" 
                 type="number" 
@@ -119,8 +163,11 @@ export function ProductDialog() {
                 onChange={(e) => setProductData({...productData, price: e.target.value})}
               />
             </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="stock">Initial Stock</Label>
+              <Label htmlFor="stock">Current Stock</Label>
               <Input 
                 id="stock" 
                 type="number" 
@@ -129,26 +176,36 @@ export function ProductDialog() {
                 onChange={(e) => setProductData({...productData, stock: e.target.value})}
               />
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="minStock">Min. Stock Alert Level</Label>
+              <Input 
+                id="minStock" 
+                type="number" 
+                placeholder="10"
+                value={productData.minStockLevel}
+                onChange={(e) => setProductData({...productData, minStockLevel: e.target.value})}
+              />
+            </div>
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor="features">Key Features (comma separated)</Label>
+              <Label htmlFor="features">Key Features (for AI generation)</Label>
               <Button 
                 type="button" 
                 variant="ghost" 
                 size="sm" 
-                className="h-7 text-xs gap-1 text-secondary"
+                className="h-7 text-xs gap-1 text-primary"
                 onClick={handleAiGenerate}
                 disabled={loading}
               >
                 {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
-                Use AI to describe
+                Draft Description
               </Button>
             </div>
             <Input 
               id="features" 
-              placeholder="fresh, organic, local, no sugar" 
+              placeholder="e.g. fresh, organic, local, BPA-free" 
               value={productData.features}
               onChange={(e) => setProductData({...productData, features: e.target.value})}
             />
@@ -166,7 +223,8 @@ export function ProductDialog() {
           </div>
         </div>
         <DialogFooter>
-          <Button type="submit">Save Product</Button>
+          <Button variant="outline" onClick={() => setIsOpen(false)}>Cancel</Button>
+          <Button onClick={handleSave}>Save Changes</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -7,7 +7,9 @@ export const MOCK_PRODUCTS: Product[] = [
     name: 'Fresh Orange Juice',
     category: 'Beverages',
     price: 4.50,
+    costPrice: 2.20,
     stock: 50,
+    minStockLevel: 15,
     image: PlaceHolderImages[0].imageUrl,
     description: 'Refreshing and natural orange juice packed with Vitamin C.'
   },
@@ -16,7 +18,9 @@ export const MOCK_PRODUCTS: Product[] = [
     name: 'Classic Potato Chips',
     category: 'Snacks',
     price: 2.99,
+    costPrice: 1.10,
     stock: 120,
+    minStockLevel: 20,
     image: PlaceHolderImages[1].imageUrl,
     description: 'Crispy, salty, and perfect for sharing.'
   },
@@ -25,7 +29,9 @@ export const MOCK_PRODUCTS: Product[] = [
     name: 'Eco-Friendly Dish Soap',
     category: 'Household items',
     price: 3.25,
+    costPrice: 1.80,
     stock: 8,
+    minStockLevel: 10,
     image: PlaceHolderImages[2].imageUrl,
     description: 'Tough on grease, gentle on the environment.'
   },
@@ -34,7 +40,9 @@ export const MOCK_PRODUCTS: Product[] = [
     name: 'Whole Wheat Bread',
     category: 'Groceries',
     price: 2.50,
+    costPrice: 0.90,
     stock: 25,
+    minStockLevel: 10,
     image: PlaceHolderImages[3].imageUrl,
     description: 'Freshly baked daily with 100% whole grain wheat.'
   }

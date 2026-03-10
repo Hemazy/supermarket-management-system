@@ -1,6 +1,7 @@
+
 "use client"
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { ProductDialog } from "@/components/inventory/product-dialog";
 import { 
   Table, 
@@ -11,8 +12,9 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Edit2, Trash2, Search, PlusCircle, AlertTriangle, ArrowUpCircle, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/badge";
+import { Button as UIButton } from "@/components/ui/button";
+import { Edit2, Trash2, Search, PlusCircle, AlertTriangle, ArrowUpCircle, Loader2, Package, TrendingUp, DollarSign, Filter } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { MOCK_PRODUCTS } from "@/lib/mock-data";
 import { Product } from "@/lib/types";
@@ -28,10 +30,13 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
+import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function ProductsPage() {
   const [mounted, setMounted] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [viewFilter, setViewFilter] = useState("all");
   const [restockProduct, setRestockProduct] = useState<Product | null>(null);
   const [restockAmount, setRestockAmount] = useState("");
 
@@ -39,10 +44,24 @@ export default function ProductsPage() {
     setMounted(true);
   }, []);
 
-  const filteredProducts = MOCK_PRODUCTS.filter(p => 
-    p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    p.category.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredProducts = useMemo(() => {
+    return MOCK_PRODUCTS.filter(p => {
+      const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            p.category.toLowerCase().includes(searchQuery.toLowerCase());
+      
+      if (viewFilter === "low-stock") {
+        return matchesSearch && p.stock <= p.minStockLevel;
+      }
+      return matchesSearch;
+    });
+  }, [searchQuery, viewFilter]);
+
+  const inventoryStats = useMemo(() => {
+    const totalItems = MOCK_PRODUCTS.length;
+    const lowStockItems = MOCK_PRODUCTS.filter(p => p.stock <= p.minStockLevel).length;
+    const totalValue = MOCK_PRODUCTS.reduce((acc, p) => acc + (p.stock * p.costPrice), 0);
+    return { totalItems, lowStockItems, totalValue };
+  }, []);
 
   const handleRestock = () => {
     if (!restockProduct || !restockAmount) return;
@@ -64,143 +83,208 @@ export default function ProductsPage() {
   }
 
   return (
-    <div className="space-y-8 p-6 pb-20 overflow-y-auto h-full">
+    <div className="space-y-6 p-6 pb-20 overflow-y-auto h-full bg-muted/20">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-headline font-bold text-primary">Inventory Management</h1>
-          <p className="text-muted-foreground font-body">Manage product catalog, tracking stock levels and cost pricing.</p>
+          <h1 className="text-3xl font-headline font-bold text-primary">Catalog & Inventory</h1>
+          <p className="text-muted-foreground font-body">Manage product lifecycle, cost structures, and automated replenishment alerts.</p>
         </div>
         <ProductDialog />
       </div>
 
-      <div className="flex flex-col md:flex-row items-center gap-4 bg-card p-4 rounded-lg border">
-        <div className="relative flex-1 w-full">
+      {/* Inventory Summary Bar */}
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card className="bg-white">
+          <CardContent className="p-4 flex items-center gap-4">
+            <div className="p-3 bg-blue-50 text-blue-600 rounded-xl">
+              <Package className="h-6 w-6" />
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">SKUs Tracked</p>
+              <p className="text-2xl font-bold font-headline">{inventoryStats.totalItems}</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="bg-white">
+          <CardContent className="p-4 flex items-center gap-4">
+            <div className="p-3 bg-destructive/10 text-destructive rounded-xl">
+              <AlertTriangle className="h-6 w-6" />
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Critical Alerts</p>
+              <p className="text-2xl font-bold font-headline">{inventoryStats.lowStockItems}</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="bg-white">
+          <CardContent className="p-4 flex items-center gap-4">
+            <div className="p-3 bg-green-50 text-green-600 rounded-xl">
+              <TrendingUp className="h-6 w-6" />
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Inventory Value (Cost)</p>
+              <p className="text-2xl font-bold font-headline">${inventoryStats.totalValue.toLocaleString()}</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="flex flex-col md:flex-row items-center justify-between gap-4 bg-card p-4 rounded-xl border shadow-sm">
+        <div className="relative flex-1 w-full max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input 
-            placeholder="Search products by name or category..." 
-            className="pl-10"
+            placeholder="Search SKUs, names or categories..." 
+            className="pl-10 bg-muted/30 border-none"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
-        <div className="flex gap-2 w-full md:w-auto">
-          <Button variant="outline" className="flex-1">Export Inventory</Button>
-          <Button variant="outline" className="flex-1">Filter</Button>
-        </div>
+        
+        <Tabs value={viewFilter} onValueChange={setViewFilter} className="w-auto">
+          <TabsList className="grid w-[240px] grid-cols-2">
+            <TabsTrigger value="all">All Items</TabsTrigger>
+            <TabsTrigger value="low-stock" className="data-[state=active]:bg-destructive data-[state=active]:text-white">
+              Low Stock
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
       </div>
 
-      <div className="rounded-md border bg-background overflow-hidden">
+      <div className="rounded-xl border bg-white overflow-hidden shadow-sm">
         <Table>
-          <TableHeader className="bg-muted/50">
+          <TableHeader className="bg-muted/30">
             <TableRow>
               <TableHead className="w-[80px]">Image</TableHead>
-              <TableHead>Product Details</TableHead>
+              <TableHead>Product Info</TableHead>
               <TableHead>Category</TableHead>
-              <TableHead>Pricing (Cost / Sell)</TableHead>
-              <TableHead>Stock Level</TableHead>
+              <TableHead>Commercials</TableHead>
+              <TableHead>Availability</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredProducts.map((product) => {
-              const isLowStock = product.stock <= product.minStockLevel;
-              return (
-                <TableRow key={product.id} className="hover:bg-muted/30 transition-colors">
-                  <TableCell>
-                    <div className="relative h-12 w-12 rounded-lg border overflow-hidden bg-muted">
-                      <Image src={product.image} alt={product.name} fill className="object-cover" />
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-col">
-                      <span className="font-bold">{product.name}</span>
-                      <span className="text-xs text-muted-foreground font-mono">{product.id}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className="font-normal">{product.category}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-col">
-                      <span className="text-sm font-semibold text-primary">${product.price.toFixed(2)}</span>
-                      <span className="text-[10px] text-muted-foreground">Cost: ${product.costPrice.toFixed(2)}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-col">
-                      <span className={isLowStock ? "text-destructive font-bold" : "font-medium"}>
-                        {product.stock} units
-                      </span>
-                      <span className="text-[10px] text-muted-foreground">Min: {product.minStockLevel}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    {isLowStock ? (
-                      <Badge variant="destructive" className="gap-1">
-                        <AlertTriangle className="h-3 w-3" /> Low Stock
-                      </Badge>
-                    ) : (
-                      <Badge variant="secondary">Active</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
-                      <Dialog>
-                        <DialogTrigger asChild>
-                          <Button 
-                            variant="outline" 
-                            size="sm" 
-                            className="h-8 gap-1"
-                            onClick={() => setRestockProduct(product)}
-                          >
-                            <ArrowUpCircle className="h-3.5 w-3.5" /> Restock
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                          <DialogHeader>
-                            <DialogTitle>Restock Product</DialogTitle>
-                            <DialogDescription>Increase stock levels for {product.name}.</DialogDescription>
-                          </DialogHeader>
-                          <div className="py-4 space-y-4">
-                            <div className="flex justify-between text-sm">
-                              <span>Current Stock:</span>
-                              <span className="font-bold">{product.stock} units</span>
+            {filteredProducts.length > 0 ? (
+              filteredProducts.map((product) => {
+                const isLowStock = product.stock <= product.minStockLevel;
+                return (
+                  <TableRow key={product.id} className="hover:bg-muted/20 transition-colors group">
+                    <TableCell>
+                      <div className="relative h-12 w-12 rounded-lg border overflow-hidden bg-muted group-hover:scale-105 transition-transform">
+                        <Image src={product.image} alt={product.name} fill className="object-cover" />
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col">
+                        <span className="font-bold">{product.name}</span>
+                        <span className="text-[10px] text-muted-foreground font-mono uppercase">SKU: {product.id}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="font-medium bg-muted/20">{product.category}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-1 text-sm font-bold text-primary">
+                          <DollarSign className="h-3 w-3" />
+                          {product.price.toFixed(2)} <span className="text-[10px] font-normal text-muted-foreground">Sell</span>
+                        </div>
+                        <div className="text-[10px] text-muted-foreground px-1.5 py-0.5 bg-muted/50 rounded w-fit">
+                          Cost: ${product.costPrice.toFixed(2)}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col">
+                        <span className={isLowStock ? "text-destructive font-black" : "font-semibold"}>
+                          {product.stock} units
+                        </span>
+                        <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                          Threshold: {product.minStockLevel}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {isLowStock ? (
+                        <div className="flex items-center gap-1.5 text-destructive animate-pulse">
+                          <AlertTriangle className="h-4 w-4" />
+                          <span className="text-xs font-bold uppercase">Restock</span>
+                        </div>
+                      ) : (
+                        <Badge variant="secondary" className="bg-green-100 text-green-700 hover:bg-green-100 border-none">Stable</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <UIButton 
+                              variant="outline" 
+                              size="sm" 
+                              className="h-8 gap-1 font-bold border-primary text-primary hover:bg-primary hover:text-white"
+                              onClick={() => setRestockProduct(product)}
+                            >
+                              <ArrowUpCircle className="h-3.5 w-3.5" /> Restock
+                            </UIButton>
+                          </DialogTrigger>
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>Replenishment: {product.name}</DialogTitle>
+                              <DialogDescription>Update inventory levels manually following a delivery.</DialogDescription>
+                            </DialogHeader>
+                            <div className="py-4 space-y-4">
+                              <div className="grid grid-cols-2 gap-4 p-4 bg-muted rounded-lg">
+                                <div className="space-y-1">
+                                  <span className="text-xs text-muted-foreground">On Hand</span>
+                                  <p className="text-lg font-bold">{product.stock}</p>
+                                </div>
+                                <div className="space-y-1">
+                                  <span className="text-xs text-muted-foreground">Min. Required</span>
+                                  <p className="text-lg font-bold">{product.minStockLevel}</p>
+                                </div>
+                              </div>
+                              <div className="space-y-2">
+                                <Label htmlFor="restock">Restock Quantity</Label>
+                                <Input 
+                                  id="restock" 
+                                  type="number" 
+                                  placeholder="Enter units to add..." 
+                                  value={restockAmount}
+                                  onChange={(e) => setRestockAmount(e.target.value)}
+                                  className="h-12 text-lg"
+                                />
+                              </div>
                             </div>
-                            <div className="space-y-2">
-                              <Label htmlFor="restock">Amount to Add</Label>
-                              <Input 
-                                id="restock" 
-                                type="number" 
-                                placeholder="0" 
-                                value={restockAmount}
-                                onChange={(e) => setRestockAmount(e.target.value)}
-                              />
-                            </div>
-                          </div>
-                          <DialogFooter>
-                            <Button variant="outline" onClick={() => setRestockProduct(null)}>Cancel</Button>
-                            <Button onClick={handleRestock}>Update Stock</Button>
-                          </DialogFooter>
-                        </DialogContent>
-                      </Dialog>
+                            <DialogFooter>
+                              <UIButton variant="outline" onClick={() => setRestockProduct(null)}>Discard</UIButton>
+                              <UIButton onClick={handleRestock} className="bg-primary hover:bg-primary/90">Update Inventory</UIButton>
+                            </DialogFooter>
+                          </DialogContent>
+                        </Dialog>
 
-                      <ProductDialog 
-                        product={product} 
-                        trigger={
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <Edit2 className="h-4 w-4" />
-                          </Button>
-                        } 
-                      />
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
+                        <ProductDialog 
+                          product={product} 
+                          trigger={
+                            <UIButton variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted">
+                              <Edit2 className="h-4 w-4" />
+                            </UIButton>
+                          } 
+                        />
+                        <UIButton variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10">
+                          <Trash2 className="h-4 w-4" />
+                        </UIButton>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            ) : (
+              <TableRow>
+                <TableCell colSpan={7} className="h-32 text-center text-muted-foreground italic">
+                  No products found matching your active filters.
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </div>

@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react";
@@ -14,10 +15,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sparkles, Loader2, Plus, Edit2 } from "lucide-react";
+import { Sparkles, Loader2, Plus, Edit2, Tag } from "lucide-react";
 import { generateProductDescription } from "@/ai/flows/ai-product-description-generation";
 import { toast } from "@/hooks/use-toast";
 import { Product } from "@/lib/types";
+import { Badge } from "@/components/ui/badge";
 
 interface ProductDialogProps {
   product?: Product;
@@ -35,7 +37,8 @@ export function ProductDialog({ product, trigger }: ProductDialogProps) {
     stock: product?.stock.toString() || "",
     minStockLevel: product?.minStockLevel.toString() || "10",
     features: "",
-    description: product?.description || ""
+    description: product?.description || "",
+    taglines: product?.taglines || [] as string[]
   });
 
   useEffect(() => {
@@ -48,7 +51,8 @@ export function ProductDialog({ product, trigger }: ProductDialogProps) {
         stock: product.stock.toString(),
         minStockLevel: product.minStockLevel.toString(),
         features: "",
-        description: product.description
+        description: product.description,
+        taglines: product.taglines || []
       });
     }
   }, [product]);
@@ -56,8 +60,8 @@ export function ProductDialog({ product, trigger }: ProductDialogProps) {
   const handleAiGenerate = async () => {
     if (!productData.name || !productData.features) {
       toast({
-        title: "Missing Information",
-        description: "Please provide a product name and some key features first.",
+        title: "Missing Context",
+        description: "Add a product name and features (comma separated) for the AI to work with.",
         variant: "destructive"
       });
       return;
@@ -73,17 +77,18 @@ export function ProductDialog({ product, trigger }: ProductDialogProps) {
 
       setProductData(prev => ({
         ...prev,
-        description: result.description
+        description: result.description,
+        taglines: result.taglines
       }));
       
       toast({
-        title: "Description Generated",
-        description: "AI has successfully generated a product description.",
+        title: "AI Enrichment Complete",
+        description: "Product description and taglines generated successfully.",
       });
     } catch (error) {
       toast({
-        title: "AI error",
-        description: "Failed to generate description. Please try again.",
+        title: "AI Service Offline",
+        description: "We couldn't reach the AI tool. Please try again or type manually.",
         variant: "destructive"
       });
     } finally {
@@ -93,8 +98,8 @@ export function ProductDialog({ product, trigger }: ProductDialogProps) {
 
   const handleSave = () => {
     toast({
-      title: product ? "Product Updated" : "Product Created",
-      description: `${productData.name} has been saved successfully.`,
+      title: product ? "Product Updated" : "Item Added to Catalog",
+      description: `${productData.name} has been synchronized with the inventory system.`,
     });
     setIsOpen(false);
   };
@@ -103,34 +108,38 @@ export function ProductDialog({ product, trigger }: ProductDialogProps) {
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
         {trigger || (
-          <Button className="gap-2">
-            <Plus className="h-4 w-4" /> Add Product
+          <Button className="gap-2 bg-primary hover:bg-primary/90 text-white font-bold">
+            <Plus className="h-5 w-5" /> New Product SKU
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{product ? "Edit Product" : "Add New Product"}</DialogTitle>
+          <DialogTitle className="text-2xl font-headline font-bold text-primary">
+            {product ? `Editing: ${product.name}` : "Create Catalog Entry"}
+          </DialogTitle>
         </DialogHeader>
+        
         <div className="grid gap-6 py-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Product Name</Label>
+              <Label htmlFor="name" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Product Name</Label>
               <Input 
                 id="name" 
-                placeholder="e.g. Organic Milk" 
+                placeholder="e.g. Premium Basmati Rice" 
+                className="h-10"
                 value={productData.name}
                 onChange={(e) => setProductData({...productData, name: e.target.value})}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="category">Category</Label>
+              <Label htmlFor="category" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Department</Label>
               <Select 
                 onValueChange={(val) => setProductData({...productData, category: val as any})}
                 defaultValue={productData.category}
               >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select category" />
+                <SelectTrigger className="h-10">
+                  <SelectValue placeholder="Select Category" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Beverages">Beverages</SelectItem>
@@ -144,21 +153,23 @@ export function ProductDialog({ product, trigger }: ProductDialogProps) {
           
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="costPrice">Cost Price ($)</Label>
+              <Label htmlFor="costPrice" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Supplier Cost ($)</Label>
               <Input 
                 id="costPrice" 
                 type="number" 
                 placeholder="0.00"
+                className="h-10"
                 value={productData.costPrice}
                 onChange={(e) => setProductData({...productData, costPrice: e.target.value})}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="price">Retail Price ($)</Label>
+              <Label htmlFor="price" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Floor Price ($)</Label>
               <Input 
                 id="price" 
                 type="number" 
                 placeholder="0.00"
+                className="h-10"
                 value={productData.price}
                 onChange={(e) => setProductData({...productData, price: e.target.value})}
               />
@@ -167,64 +178,88 @@ export function ProductDialog({ product, trigger }: ProductDialogProps) {
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="stock">Current Stock</Label>
+              <Label htmlFor="stock" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Current Stock</Label>
               <Input 
                 id="stock" 
                 type="number" 
                 placeholder="0"
+                className="h-10"
                 value={productData.stock}
                 onChange={(e) => setProductData({...productData, stock: e.target.value})}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="minStock">Min. Stock Alert Level</Label>
+              <Label htmlFor="minStock" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Low Stock Alert (Min)</Label>
               <Input 
                 id="minStock" 
                 type="number" 
                 placeholder="10"
+                className="h-10 border-destructive/20"
                 value={productData.minStockLevel}
                 onChange={(e) => setProductData({...productData, minStockLevel: e.target.value})}
               />
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-4 border rounded-xl p-4 bg-muted/20">
             <div className="flex items-center justify-between">
-              <Label htmlFor="features">Key Features (for AI generation)</Label>
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-primary" />
+                <span className="text-sm font-bold uppercase tracking-wider">AI Marketing Suite</span>
+              </div>
               <Button 
                 type="button" 
-                variant="ghost" 
+                variant="outline" 
                 size="sm" 
-                className="h-7 text-xs gap-1 text-primary"
+                className="h-8 gap-1 border-primary text-primary font-bold hover:bg-primary hover:text-white"
                 onClick={handleAiGenerate}
                 disabled={loading}
               >
                 {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
-                Draft Description
+                Generate Marketing Data
               </Button>
             </div>
-            <Input 
-              id="features" 
-              placeholder="e.g. fresh, organic, local, BPA-free" 
-              value={productData.features}
-              onChange={(e) => setProductData({...productData, features: e.target.value})}
-            />
+            
+            <div className="space-y-2">
+              <Label htmlFor="features" className="text-xs font-bold">Key Selling Points (CSV)</Label>
+              <Input 
+                id="features" 
+                placeholder="e.g. locally sourced, organic, no added sugar" 
+                value={productData.features}
+                onChange={(e) => setProductData({...productData, features: e.target.value})}
+              />
+            </div>
+
+            {productData.taglines.length > 0 && (
+              <div className="space-y-2">
+                <Label className="text-xs font-bold">Generated Taglines</Label>
+                <div className="flex flex-wrap gap-2">
+                  {productData.taglines.map((t, idx) => (
+                    <Badge key={idx} variant="secondary" className="bg-white border-primary/20 text-primary">
+                      <Tag className="h-3 w-3 mr-1" /> {t}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description">Product Description</Label>
+            <Label htmlFor="description" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Product Description</Label>
             <Textarea 
               id="description" 
-              placeholder="Describe the product..." 
+              placeholder="Detailed marketing copy for the digital storefront..." 
               rows={4}
+              className="resize-none"
               value={productData.description}
               onChange={(e) => setProductData({...productData, description: e.target.value})}
             />
           </div>
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setIsOpen(false)}>Cancel</Button>
-          <Button onClick={handleSave}>Save Changes</Button>
+
+        <DialogFooter className="gap-2">
+          <Button variant="outline" onClick={() => setIsOpen(false)}>Close Without Saving</Button>
+          <Button onClick={handleSave} className="bg-primary hover:bg-primary/90 text-white font-bold">Commit Changes</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

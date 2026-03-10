@@ -29,6 +29,16 @@
     --chart-3: 200 60% 50%;
     --chart-4: 220 40% 60%;
     --chart-5: 180 50% 70%;
+    
+    /* Sidebar variables */
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 225 50% 10%;
+    --sidebar-primary: 225 50% 40%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 230 10% 95%;
+    --sidebar-accent-foreground: 225 50% 10%;
+    --sidebar-border: 230 15% 90%;
+    --sidebar-ring: 225 50% 40%;
   }
   .dark {
     --background: 225 50% 10%;
@@ -50,6 +60,16 @@
     --border: 225 30% 20%;
     --input: 225 30% 20%;
     --ring: 185 73% 54%;
+
+    /* Sidebar variables dark */
+    --sidebar-background: 225 45% 12%;
+    --sidebar-foreground: 230 20% 96%;
+    --sidebar-primary: 185 73% 54%;
+    --sidebar-primary-foreground: 225 50% 10%;
+    --sidebar-accent: 225 30% 20%;
+    --sidebar-accent-foreground: 230 20% 96%;
+    --sidebar-border: 225 30% 25%;
+    --sidebar-ring: 185 73% 54%;
   }
 }
 

@@ -51,7 +51,7 @@ export const MOCK_ORDERS: Order[] = [
     ],
     totalAmount: 11.50,
     status: 'Delivered',
-    createdAt: '2023-11-20T10:00:00Z'
+    createdAt: '2024-03-20T10:00:00Z'
   },
   {
     id: 'ORD-1002',
@@ -62,7 +62,18 @@ export const MOCK_ORDERS: Order[] = [
     ],
     totalAmount: 8.97,
     status: 'Processing',
-    createdAt: '2023-11-21T14:30:00Z'
+    createdAt: '2024-03-21T14:30:00Z'
+  },
+  {
+    id: 'ORD-1003',
+    customerId: 'cust-3',
+    customerName: 'Robert Johnson',
+    items: [
+      { productId: '1', name: 'Fresh Orange Juice', quantity: 5, price: 4.50 }
+    ],
+    totalAmount: 22.50,
+    status: 'Pending',
+    createdAt: '2024-03-22T09:15:00Z'
   }
 ];
 
@@ -72,3 +83,26 @@ export const MOCK_USER: User = {
   email: 'alex@marketflow.com',
   role: 'Admin'
 };
+
+export const BEST_SELLING_PRODUCTS = [
+  { name: 'Fresh Orange Juice', sales: 450, revenue: 2025 },
+  { name: 'Whole Wheat Bread', sales: 380, revenue: 950 },
+  { name: 'Classic Potato Chips', sales: 310, revenue: 926.9 },
+  { name: 'Eco-Friendly Soap', sales: 120, revenue: 390 },
+];
+
+export const CUSTOMER_GROWTH_DATA = [
+  { month: 'Jan', customers: 450 },
+  { month: 'Feb', customers: 520 },
+  { month: 'Mar', customers: 610 },
+  { month: 'Apr', customers: 740 },
+  { month: 'May', customers: 890 },
+  { month: 'Jun', customers: 1035 },
+];
+
+export const INVENTORY_DISTRIBUTION = [
+  { name: 'Beverages', value: 400 },
+  { name: 'Snacks', value: 300 },
+  { name: 'Household', value: 200 },
+  { name: 'Groceries', value: 500 },
+];

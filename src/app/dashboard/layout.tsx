@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useSession } from "@/lib/store";
@@ -14,7 +15,6 @@ import {
   Users,
   LogOut,
   Bell,
-  MonitorSmartphone,
   Receipt
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -54,7 +54,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   const navigation = [
     { name: 'Overview', href: '/dashboard', icon: LayoutDashboard },
-    { name: 'POS System', href: '/dashboard/pos', icon: MonitorSmartphone },
     { name: 'Products', href: '/dashboard/products', icon: Package },
     { name: 'Orders', href: '/dashboard/orders', icon: ClipboardList },
     { name: 'Expenses', href: '/dashboard/expenses', icon: Receipt },

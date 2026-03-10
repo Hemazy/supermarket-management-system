@@ -27,7 +27,8 @@ import {
   Receipt as ReceiptIcon,
   TrendingUp,
   Percent,
-  Calculator
+  Calculator,
+  ChevronRight
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { MOCK_ORDERS } from "@/lib/mock-data";
@@ -58,6 +59,9 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { format, isWithinInterval, startOfDay, endOfDay } from "date-fns";
 
 const getStatusColor = (status: OrderStatus) => {
   switch (status) {
@@ -83,6 +87,11 @@ export default function OrdersPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [paymentFilter, setPaymentFilter] = useState<string>("all");
+  const [date, setDate] = useState<{ from: Date | undefined; to: Date | undefined }>({
+    from: undefined,
+    to: undefined,
+  });
+  
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -93,6 +102,8 @@ export default function OrdersPage() {
 
   const filteredOrders = useMemo(() => {
     return MOCK_ORDERS.filter(order => {
+      const orderDate = new Date(order.createdAt);
+      
       const matchesSearch = 
         order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
         order.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -101,9 +112,14 @@ export default function OrdersPage() {
       const matchesStatus = statusFilter === "all" || order.status === statusFilter;
       const matchesPayment = paymentFilter === "all" || order.paymentMethod === paymentFilter;
       
-      return matchesSearch && matchesStatus && matchesPayment;
+      const matchesDate = !date.from || !date.to || isWithinInterval(orderDate, { 
+        start: startOfDay(date.from), 
+        end: endOfDay(date.to) 
+      });
+      
+      return matchesSearch && matchesStatus && matchesPayment && matchesDate;
     });
-  }, [searchQuery, statusFilter, paymentFilter]);
+  }, [searchQuery, statusFilter, paymentFilter, date]);
 
   const stats = useMemo(() => {
     const totalRevenue = filteredOrders.reduce((sum, o) => sum + o.totalAmount, 0);
@@ -135,84 +151,113 @@ export default function OrdersPage() {
   };
 
   return (
-    <div className="space-y-6 p-6 pb-20">
+    <div className="space-y-6 p-6 pb-20 overflow-y-auto h-full bg-muted/20">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-headline font-bold text-primary">Sales Management</h1>
-          <p className="text-muted-foreground font-body">Detailed tracking and financial audit of supermarket sales.</p>
+          <h1 className="text-3xl font-headline font-bold text-primary">Order Management</h1>
+          <p className="text-muted-foreground font-body">Track, filter, and audit all supermarket transactions and order statuses.</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" className="gap-2">
+          <Button variant="outline" className="gap-2 bg-white" onClick={() => toast({ title: "Export Started", description: "CSV report is being generated." })}>
             <Download className="h-4 w-4" /> Export CSV
           </Button>
-          <Button variant="default" className="gap-2">
-            <Printer className="h-4 w-4" /> Print Daily Report
+          <Button variant="default" className="gap-2 font-bold" onClick={handlePrint}>
+            <Printer className="h-4 w-4" /> Daily Summary
           </Button>
         </div>
       </div>
 
-      {/* Quick Stats Summary */}
+      {/* Dynamic Summary Stats based on filters */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card className="bg-primary/5 border-primary/10">
+        <Card className="bg-white border-none shadow-sm">
           <CardContent className="p-4 flex items-center gap-4">
-            <div className="p-2 bg-primary/10 rounded-full text-primary">
-              <TrendingUp className="h-5 w-5" />
+            <div className="p-3 bg-primary/10 rounded-xl text-primary">
+              <TrendingUp className="h-6 w-6" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Total Sales</p>
-              <p className="text-xl font-bold font-headline">${stats.revenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+              <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Total Value</p>
+              <p className="text-2xl font-black font-headline">${stats.revenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-secondary/5 border-secondary/10">
+        <Card className="bg-white border-none shadow-sm">
           <CardContent className="p-4 flex items-center gap-4">
-            <div className="p-2 bg-secondary/10 rounded-full text-secondary">
-              <Percent className="h-5 w-5" />
+            <div className="p-3 bg-secondary/10 rounded-xl text-secondary">
+              <Percent className="h-6 w-6" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">VAT Collected</p>
-              <p className="text-xl font-bold font-headline">${stats.tax.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+              <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">VAT Collected</p>
+              <p className="text-2xl font-black font-headline">${stats.tax.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-blue-50 border-blue-100">
+        <Card className="bg-white border-none shadow-sm">
           <CardContent className="p-4 flex items-center gap-4">
-            <div className="p-2 bg-blue-100 rounded-full text-blue-600">
-              <Calculator className="h-5 w-5" />
+            <div className="p-3 bg-blue-50 rounded-xl text-blue-600">
+              <Calculator className="h-6 w-6" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Avg. Transaction</p>
-              <p className="text-xl font-bold font-headline">${stats.average.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+              <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Avg. Ticket</p>
+              <p className="text-2xl font-black font-headline">${stats.average.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-muted/50 border-muted">
+        <Card className="bg-white border-none shadow-sm">
           <CardContent className="p-4 flex items-center gap-4">
-            <div className="p-2 bg-muted rounded-full text-muted-foreground">
-              <ReceiptIcon className="h-5 w-5" />
+            <div className="p-3 bg-muted rounded-xl text-muted-foreground">
+              <ReceiptIcon className="h-6 w-6" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Transactions</p>
-              <p className="text-xl font-bold font-headline">{stats.count}</p>
+              <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Orders Count</p>
+              <p className="text-2xl font-black font-headline">{stats.count}</p>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      <div className="flex flex-col lg:flex-row lg:items-center gap-4 bg-card p-4 rounded-lg border shadow-sm">
+      <div className="flex flex-col lg:flex-row lg:items-center gap-4 bg-card p-4 rounded-xl border shadow-sm">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input 
             placeholder="Search by ID, customer or product..." 
-            className="pl-10 h-10"
+            className="pl-10 h-10 bg-muted/30 border-none"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {/* Date Picker */}
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className={cn("h-10 justify-start text-left font-normal bg-white", !date.from && "text-muted-foreground")}>
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                {date.from ? (
+                  date.to ? (
+                    <>
+                      {format(date.from, "LLL dd, y")} - {format(date.to, "LLL dd, y")}
+                    </>
+                  ) : (
+                    format(date.from, "LLL dd, y")
+                  )
+                ) : (
+                  <span>Filter by Date</span>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="end">
+              <Calendar
+                initialFocus
+                mode="range"
+                defaultMonth={date?.from}
+                selected={{ from: date.from, to: date.to }}
+                onSelect={(range: any) => setDate({ from: range?.from, to: range?.to })}
+                numberOfMonths={2}
+              />
+            </PopoverContent>
+          </Popover>
+
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-[140px] h-10">
-              <Filter className="h-3 w-3 mr-2 opacity-50" />
+            <SelectTrigger className="w-[140px] h-10 bg-white">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -226,8 +271,7 @@ export default function OrdersPage() {
           </Select>
 
           <Select value={paymentFilter} onValueChange={setPaymentFilter}>
-            <SelectTrigger className="w-[140px] h-10">
-              <CreditCard className="h-3 w-3 mr-2 opacity-50" />
+            <SelectTrigger className="w-[140px] h-10 bg-white">
               <SelectValue placeholder="Payment" />
             </SelectTrigger>
             <SelectContent>
@@ -238,21 +282,31 @@ export default function OrdersPage() {
             </SelectContent>
           </Select>
 
-          <Button variant="outline" size="icon" className="h-10 w-10">
-            <CalendarIcon className="h-4 w-4" />
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="h-10 text-xs font-bold text-destructive hover:bg-destructive/10"
+            onClick={() => {
+              setSearchQuery("");
+              setStatusFilter("all");
+              setPaymentFilter("all");
+              setDate({ from: undefined, to: undefined });
+            }}
+          >
+            Clear Filters
           </Button>
         </div>
       </div>
 
-      <div className="rounded-md border bg-background overflow-hidden">
+      <div className="rounded-xl border bg-white overflow-hidden shadow-sm">
         <Table>
-          <TableHeader className="bg-muted/50">
+          <TableHeader className="bg-muted/30">
             <TableRow>
-              <TableHead className="font-bold">Order ID</TableHead>
+              <TableHead className="font-bold">Order Reference</TableHead>
               <TableHead className="font-bold">Customer</TableHead>
-              <TableHead className="font-bold">Date</TableHead>
-              <TableHead className="font-bold">Total (Inc. VAT)</TableHead>
               <TableHead className="font-bold text-center">Payment</TableHead>
+              <TableHead className="font-bold">Financials</TableHead>
+              <TableHead className="font-bold">Date & Time</TableHead>
               <TableHead className="font-bold">Status</TableHead>
               <TableHead className="text-right font-bold">Actions</TableHead>
             </TableRow>
@@ -260,28 +314,40 @@ export default function OrdersPage() {
           <TableBody>
             {filteredOrders.length > 0 ? (
               filteredOrders.map((order) => (
-                <TableRow key={order.id} className="hover:bg-muted/30 transition-colors group">
-                  <TableCell className="font-mono text-[10px] text-muted-foreground group-hover:text-primary font-bold">{order.id}</TableCell>
-                  <TableCell className="font-medium">{order.customerName}</TableCell>
-                  <TableCell className="text-xs whitespace-nowrap">
-                    {mounted ? new Date(order.createdAt).toLocaleDateString() : '...'}
-                    <span className="block text-muted-foreground opacity-50">
-                      {mounted ? new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '...'}
-                    </span>
+                <TableRow key={order.id} className="hover:bg-muted/10 transition-colors group">
+                  <TableCell className="font-mono text-[11px] font-black text-primary uppercase">
+                    {order.id}
                   </TableCell>
-                  <TableCell className="font-bold text-primary">
-                    ${order.totalAmount.toFixed(2)}
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <div className="flex flex-col items-center gap-1">
-                      <div className="p-1 rounded bg-muted">
-                        {getPaymentIcon(order.paymentMethod)}
-                      </div>
-                      <span className="text-[10px] text-muted-foreground">{order.paymentMethod || 'Manual'}</span>
+                  <TableCell>
+                    <div className="flex flex-col">
+                      <span className="font-bold">{order.customerName}</span>
+                      <span className="text-[10px] text-muted-foreground">ID: {order.customerId || 'WALK-IN'}</span>
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline" className={cn("font-medium", getStatusColor(order.status))}>
+                    <div className="flex flex-col items-center gap-1">
+                      <div className="p-1.5 rounded-lg bg-muted/50">
+                        {getPaymentIcon(order.paymentMethod)}
+                      </div>
+                      <span className="text-[9px] font-bold text-muted-foreground uppercase">{order.paymentMethod || 'CASH'}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-col">
+                      <span className="font-black text-foreground">${order.totalAmount.toFixed(2)}</span>
+                      <span className="text-[10px] text-muted-foreground">VAT: ${order.vat.toFixed(2)}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="text-xs font-medium">
+                      {mounted ? format(new Date(order.createdAt), "dd MMM yyyy") : '...'}
+                      <span className="block text-[10px] text-muted-foreground opacity-60">
+                        {mounted ? format(new Date(order.createdAt), "hh:mm a") : '...'}
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className={cn("font-bold text-[10px] py-0 h-5 uppercase tracking-tighter", getStatusColor(order.status))}>
                       {order.status}
                     </Badge>
                   </TableCell>
@@ -297,16 +363,19 @@ export default function OrdersPage() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Update Status</DropdownMenuLabel>
-                          <DropdownMenuItem onClick={() => updateStatus(order.id, 'Completed')}>
-                            <CheckCircle2 className="h-4 w-4 mr-2 text-green-600" /> Mark Completed
+                          <DropdownMenuLabel className="text-[10px] uppercase text-muted-foreground">Update Lifecycle</DropdownMenuLabel>
+                          <DropdownMenuItem onClick={() => updateStatus(order.id, 'Completed')} className="font-bold">
+                            <CheckCircle2 className="h-4 w-4 mr-2 text-green-600" /> Complete Order
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => updateStatus(order.id, 'Cancelled')}>
-                            <XCircle className="h-4 w-4 mr-2 text-destructive" /> Cancel Order
+                          <DropdownMenuItem onClick={() => updateStatus(order.id, 'Processing')} className="font-bold">
+                            <TrendingUp className="h-4 w-4 mr-2 text-blue-600" /> Set Processing
+                          </SelectItem>
+                          <DropdownMenuItem onClick={() => updateStatus(order.id, 'Cancelled')} className="text-destructive font-bold">
+                            <XCircle className="h-4 w-4 mr-2" /> Cancel Record
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem onClick={() => { setSelectedOrder(order); setIsDetailsOpen(true); setTimeout(handlePrint, 100); }}>
-                            <Printer className="h-4 w-4 mr-2" /> Quick Print
+                          <DropdownMenuItem onClick={() => handleViewDetails(order)}>
+                            <Printer className="h-4 w-4 mr-2" /> Print Receipt
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -327,12 +396,19 @@ export default function OrdersPage() {
 
       {/* Sale Details / Authentic Receipt View */}
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-        <DialogContent className="sm:max-w-[400px] p-0 overflow-hidden border-none shadow-2xl">
+        <DialogContent className="sm:max-w-[400px] p-0 overflow-hidden border-none shadow-2xl rounded-xl">
           <DialogHeader className="p-6 bg-primary text-primary-foreground">
-            <DialogTitle className="text-xl">Transaction Record</DialogTitle>
-            <DialogDescription className="text-primary-foreground/70 font-mono">
-              Ref: {selectedOrder?.id}
-            </DialogDescription>
+            <div className="flex items-center justify-between">
+              <div>
+                <DialogTitle className="text-xl font-headline font-bold">Transaction Record</DialogTitle>
+                <DialogDescription className="text-primary-foreground/70 font-mono text-[10px] uppercase">
+                  Order ID: {selectedOrder?.id}
+                </DialogDescription>
+              </div>
+              <div className="bg-white/20 p-2 rounded-xl">
+                <ReceiptIcon className="h-6 w-6" />
+              </div>
+            </div>
           </DialogHeader>
           
           {selectedOrder && (
@@ -343,7 +419,7 @@ export default function OrdersPage() {
                 <p className="text-[10px]">VAT Reg: 123-456-789</p>
               </div>
 
-              <div className="border-t border-b border-dashed py-2 mb-4 space-y-1">
+              <div className="border-t border-b border-dashed py-3 mb-4 space-y-1 text-[10px]">
                 <div className="flex justify-between">
                   <span>Cashier:</span>
                   <span>System Auto</span>
@@ -354,11 +430,11 @@ export default function OrdersPage() {
                 </div>
                 <div className="flex justify-between">
                   <span>Date:</span>
-                  <span>{new Date(selectedOrder.createdAt).toLocaleDateString()}</span>
+                  <span>{format(new Date(selectedOrder.createdAt), "dd/MM/yyyy")}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Time:</span>
-                  <span>{new Date(selectedOrder.createdAt).toLocaleTimeString()}</span>
+                  <span>{format(new Date(selectedOrder.createdAt), "hh:mm:ss a")}</span>
                 </div>
               </div>
 
@@ -366,10 +442,10 @@ export default function OrdersPage() {
                 {selectedOrder.items.map((item, idx) => (
                   <div key={idx} className="space-y-1">
                     <div className="flex justify-between font-bold">
-                      <span>{item.name}</span>
+                      <span className="max-w-[200px] truncate">{item.name}</span>
                       <span>${(item.price * item.quantity).toFixed(2)}</span>
                     </div>
-                    <div className="flex justify-between text-[10px] text-gray-600">
+                    <div className="flex justify-between text-[10px] text-gray-500 italic">
                       <span>{item.quantity} X ${item.price.toFixed(2)}</span>
                     </div>
                   </div>
@@ -395,20 +471,20 @@ export default function OrdersPage() {
                 <div className="inline-block border-2 border-black px-4 py-1 font-bold">
                   {selectedOrder.paymentMethod || 'CASH'}
                 </div>
-                <p className="pt-4 text-[9px] normal-case leading-tight text-gray-500">
+                <p className="pt-4 text-[9px] normal-case leading-tight text-gray-400 font-sans">
                   Thank you for shopping at MarketFlow!<br />
                   Keep this receipt for your records.<br />
-                  Returns accepted within 7 days.
+                  Returns accepted within 7 days with receipt.
                 </p>
               </div>
             </div>
           )}
 
           <DialogFooter className="p-4 bg-muted/30 border-t flex flex-row gap-2">
-            <Button variant="outline" className="flex-1 gap-2" onClick={handlePrint}>
-              <Printer className="h-4 w-4" /> Print Receipt
+            <Button variant="outline" className="flex-1 gap-2 font-bold" onClick={handlePrint}>
+              <Printer className="h-4 w-4" /> Print
             </Button>
-            <Button className="flex-1" onClick={() => setIsDetailsOpen(false)}>Close</Button>
+            <Button className="flex-1 font-bold" onClick={() => setIsDetailsOpen(false)}>Close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

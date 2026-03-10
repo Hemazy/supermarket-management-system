@@ -1,0 +1,45 @@
+export type ProductCategory = 'Beverages' | 'Snacks' | 'Household items' | 'Groceries';
+
+export interface Product {
+  id: string;
+  name: string;
+  category: ProductCategory;
+  price: number;
+  stock: number;
+  image: string;
+  description: string;
+  taglines?: string[];
+}
+
+export type OrderStatus = 'Pending' | 'Processing' | 'Delivered' | 'Cancelled';
+
+export interface OrderItem {
+  productId: string;
+  name: string;
+  quantity: number;
+  price: number;
+}
+
+export interface Order {
+  id: string;
+  customerId: string;
+  customerName: string;
+  items: OrderItem[];
+  totalAmount: number;
+  status: OrderStatus;
+  createdAt: string;
+}
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: 'Admin' | 'Staff' | 'Customer';
+}
+
+export interface FinancialMetric {
+  label: string;
+  value: number;
+  change: number;
+  type: 'currency' | 'number' | 'percentage';
+}

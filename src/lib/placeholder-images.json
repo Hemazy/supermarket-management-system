@@ -1,3 +1,34 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "beverage-juice",
+      "description": "Orange juice bottle",
+      "imageUrl": "https://picsum.photos/seed/juice/400/400",
+      "imageHint": "orange juice"
+    },
+    {
+      "id": "snack-chips",
+      "description": "Potato chips bag",
+      "imageUrl": "https://picsum.photos/seed/chips/400/400",
+      "imageHint": "potato chips"
+    },
+    {
+      "id": "household-soap",
+      "description": "Dish soap bottle",
+      "imageUrl": "https://picsum.photos/seed/soap/400/400",
+      "imageHint": "dish soap"
+    },
+    {
+      "id": "grocery-bread",
+      "description": "Freshly baked bread",
+      "imageUrl": "https://picsum.photos/seed/bread/400/400",
+      "imageHint": "bakery bread"
+    },
+    {
+      "id": "hero-supermarket",
+      "description": "Modern supermarket aisle",
+      "imageUrl": "https://picsum.photos/seed/market/1200/600",
+      "imageHint": "supermarket aisle"
+    }
+  ]
 }

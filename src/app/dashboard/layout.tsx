@@ -33,19 +33,6 @@ import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarGroupContent
-} from "@/components/sidebar"; // Updated import to matching folder if present, or keeping relative
-
-// Note: Re-importing sidebar correctly based on project structure
-import { 
-  Sidebar as SidebarUI,
-  SidebarContent as SidebarContentUI,
-  SidebarHeader as SidebarHeaderUI,
-  SidebarMenu as SidebarMenuUI,
-  SidebarMenuItem as SidebarMenuItemUI,
-  SidebarMenuButton as SidebarMenuButtonUI,
-  SidebarProvider as SidebarProviderUI,
-  SidebarInset as SidebarInsetUI,
-  SidebarTrigger as SidebarTriggerUI
 } from "@/components/ui/sidebar";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -67,61 +54,61 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   ];
 
   return (
-    <SidebarProviderUI>
+    <SidebarProvider>
       <div className="flex min-h-screen bg-muted/40 w-full">
-        <SidebarUI>
-          <SidebarHeaderUI className="h-16 flex items-center px-6">
+        <Sidebar>
+          <SidebarHeader className="h-16 flex items-center px-6">
             <Link href="/" className="flex items-center gap-2">
               <div className="bg-primary p-1 rounded">
                 <Store className="h-5 w-5 text-primary-foreground" />
               </div>
               <span className="text-lg font-headline font-bold text-primary">MarketFlow</span>
             </Link>
-          </SidebarHeaderUI>
-          <Separator />
-          <SidebarContentUI>
+          </SidebarHeader>
+          <SidebarSeparator />
+          <SidebarContent>
             <SidebarGroup>
               <SidebarGroupLabel>Management</SidebarGroupLabel>
               <SidebarGroupContent>
-                <SidebarMenuUI>
+                <SidebarMenu>
                   {navigation.filter(item => !item.hidden).map((item) => (
-                    <SidebarMenuItemUI key={item.name}>
-                      <SidebarMenuButtonUI asChild tooltip={item.name}>
+                    <SidebarMenuItem key={item.name}>
+                      <SidebarMenuButton asChild tooltip={item.name}>
                         <Link href={item.href}>
                           <item.icon />
                           <span>{item.name}</span>
                         </Link>
-                      </SidebarMenuButtonUI>
-                    </SidebarMenuItemUI>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
                   ))}
-                </SidebarMenuUI>
+                </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
-          </SidebarContentUI>
+          </SidebarContent>
           <SidebarFooter>
-            <SidebarMenuUI>
-              <SidebarMenuItemUI>
-                <SidebarMenuButtonUI asChild>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild>
                   <Link href="/dashboard/settings">
                     <Settings />
                     <span>Settings</span>
                   </Link>
-                </SidebarMenuButtonUI>
-              </SidebarMenuItemUI>
-              <SidebarMenuItemUI>
-                <SidebarMenuButtonUI onClick={logout} className="text-destructive hover:text-destructive">
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton onClick={logout} className="text-destructive hover:text-destructive">
                   <LogOut />
                   <span>Logout</span>
-                </SidebarMenuButtonUI>
-              </SidebarMenuItemUI>
-            </SidebarMenuUI>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
           </SidebarFooter>
-        </SidebarUI>
+        </Sidebar>
 
-        <SidebarInsetUI className="flex flex-col">
+        <SidebarInset className="flex flex-col">
           <header className="h-16 flex items-center justify-between px-6 border-b bg-background">
             <div className="flex items-center gap-4">
-              <SidebarTriggerUI />
+              <SidebarTrigger />
               <Separator orientation="vertical" className="h-4" />
               <h2 className="text-sm font-medium text-muted-foreground">Admin Portal / {user?.role}</h2>
             </div>
@@ -144,8 +131,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <main className="p-0 h-[calc(100vh-64px)] overflow-hidden">
             {children}
           </main>
-        </SidebarInsetUI>
+        </SidebarInset>
       </div>
-    </SidebarProviderUI>
+    </SidebarProvider>
   );
 }

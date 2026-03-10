@@ -15,7 +15,8 @@ import {
   Users,
   LogOut,
   Bell,
-  Receipt
+  Receipt,
+  Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -35,25 +36,27 @@ import {
   SidebarGroupContent,
   SidebarSeparator
 } from "@/components/ui/sidebar";
-import { useFirestore, useCollection } from "@/firebase";
-import { collection } from "firebase/firestore";
+import { useFirestore, useCollection, useDoc } from "@/firebase";
+import { collection, doc } from "firebase/firestore";
 import { Product, Order, Expense } from "@/lib/types";
 import { toast } from "@/hooks/use-toast";
 
 const DISMISSED_COUNT_KEY = 'marketflow_dismissed_notifications';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, logout } = useSession();
+  const { logout } = useSession();
   const router = useRouter();
   const firestore = useFirestore();
 
   const productsQuery = useMemo(() => firestore ? collection(firestore, 'products') : null, [firestore]);
   const ordersQuery = useMemo(() => firestore ? collection(firestore, 'orders') : null, [firestore]);
   const expensesQuery = useMemo(() => firestore ? collection(firestore, 'expenses') : null, [firestore]);
+  const settingsRef = useMemo(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
 
   const { data: products } = useCollection<Product>(productsQuery);
   const { data: orders } = useCollection<Order>(ordersQuery);
   const { data: expenses } = useCollection<Expense>(expensesQuery);
+  const { data: settings } = useDoc<any>(settingsRef);
 
   const [dismissedCount, setDismissedCount] = useState(0);
 
@@ -62,10 +65,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     if (saved) setDismissedCount(parseInt(saved));
   }, []);
 
+  // Apply Theme from Settings
+  useEffect(() => {
+    if (settings?.theme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [settings?.theme]);
+
   const alertCount = useMemo(() => {
     if (!products || !orders || !expenses) return 0;
     
-    const lowStock = products.filter(p => p.stock <= p.minStockLevel).length;
+    const lowStock = products.filter(p => p.stock <= (p.minStockLevel || 10)).length;
     const pendingOrders = orders.filter(o => o.status === 'Pending').length;
     const pendingExpenses = expenses.filter(e => e.status === 'Pending').length;
     
@@ -93,36 +105,38 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       setDismissedCount(newDismissedCount);
       localStorage.setItem(DISMISSED_COUNT_KEY, newDismissedCount.toString());
       toast({
-        title: "Notifications Cleared",
-        description: "Your alert view has been refreshed.",
+        title: "Notifications Acknowledged",
+        description: "Dashboard alert view has been cleared.",
       });
     }
   };
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen bg-muted/40 w-full">
+      <div className="flex min-h-screen bg-muted/40 w-full animate-in fade-in duration-500">
         <Sidebar>
           <SidebarHeader className="h-16 flex items-center px-6">
-            <Link href="/" className="flex items-center gap-2">
-              <div className="bg-primary p-1 rounded">
+            <Link href="/" className="flex items-center gap-2 group">
+              <div className="bg-primary p-1.5 rounded-lg group-hover:rotate-12 transition-transform shadow-md">
                 <Store className="h-5 w-5 text-primary-foreground" />
               </div>
-              <span className="text-lg font-headline font-bold text-primary">MarketFlow</span>
+              <span className="text-lg font-headline font-bold text-primary tracking-tight">
+                {settings?.businessName || 'MarketFlow'}
+              </span>
             </Link>
           </SidebarHeader>
           <SidebarSeparator />
           <SidebarContent>
             <SidebarGroup>
-              <SidebarGroupLabel>Management</SidebarGroupLabel>
+              <SidebarGroupLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Control Center</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
                   {navigation.map((item) => (
                     <SidebarMenuItem key={item.name}>
-                      <SidebarMenuButton asChild tooltip={item.name}>
+                      <SidebarMenuButton asChild tooltip={item.name} className="hover:bg-primary/5 hover:text-primary transition-all">
                         <Link href={item.href}>
                           <item.icon />
-                          <span>{item.name}</span>
+                          <span className="font-semibold">{item.name}</span>
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -131,20 +145,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </SidebarGroupContent>
             </SidebarGroup>
           </SidebarContent>
-          <SidebarFooter>
+          <SidebarFooter className="border-t bg-muted/10">
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild>
+                <SidebarMenuButton asChild className="hover:bg-primary/5 hover:text-primary transition-all">
                   <Link href="/dashboard/settings">
                     <Settings />
-                    <span>Settings</span>
+                    <span className="font-semibold">Settings</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton onClick={handleLogout} className="text-destructive hover:text-destructive">
+                <SidebarMenuButton onClick={handleLogout} className="text-destructive hover:text-destructive hover:bg-destructive/5 transition-all">
                   <LogOut />
-                  <span>Logout</span>
+                  <span className="font-semibold">Logout</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
@@ -152,38 +166,41 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </Sidebar>
 
         <SidebarInset className="flex flex-col">
-          <header className="h-16 flex items-center justify-between px-6 border-b bg-background">
+          <header className="h-16 flex items-center justify-between px-6 border-b bg-background shadow-sm relative z-50">
             <div className="flex items-center gap-4">
-              <SidebarTrigger />
+              <SidebarTrigger className="hover:bg-muted transition-colors" />
               <Separator orientation="vertical" className="h-4" />
-              <h2 className="text-sm font-medium text-muted-foreground">Admin Portal / {user?.role || 'Admin'}</h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-bold text-primary">Admin Portal</h2>
+                <Badge variant="outline" className="text-[9px] uppercase tracking-tighter bg-primary/5 text-primary border-primary/10">v4.2 Stable</Badge>
+              </div>
             </div>
             <div className="flex items-center gap-4">
               <Button 
                 variant="ghost" 
                 size="icon" 
-                className="relative hover:bg-muted transition-colors"
+                className="relative hover:bg-muted transition-all active:scale-95"
                 onClick={handleClearNotifications}
               >
                 <Bell className="h-5 w-5" />
                 {alertCount > 0 && (
-                  <span className="absolute top-2 right-2 h-4 w-4 bg-destructive text-[10px] text-white rounded-full border-2 border-background flex items-center justify-center font-bold animate-pulse">
+                  <span className="absolute top-2 right-2 h-4 w-4 bg-destructive text-[9px] text-white rounded-full border-2 border-background flex items-center justify-center font-black animate-pulse shadow-lg">
                     {alertCount}
                   </span>
                 )}
               </Button>
-              <div className="flex items-center gap-2 border-l pl-4">
+              <div className="flex items-center gap-3 border-l pl-4 hover:opacity-80 transition-opacity cursor-pointer">
                 <div className="flex flex-col items-end">
-                  <span className="text-sm font-semibold">{user?.name || 'System Admin'}</span>
-                  <span className="text-xs text-muted-foreground">{user?.role || 'Admin'}</span>
+                  <span className="text-sm font-black text-foreground tracking-tight">{settings?.adminName || 'System Admin'}</span>
+                  <span className="text-[10px] text-primary font-bold uppercase tracking-widest">{settings?.businessName || 'MarketFlow'}</span>
                 </div>
-                <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
-                  {(user?.name || 'A')[0]}
+                <div className="h-9 w-9 rounded-xl bg-primary/10 border-2 border-primary/20 flex items-center justify-center text-primary font-black shadow-inner">
+                  {(settings?.adminName || 'A')[0]}
                 </div>
               </div>
             </div>
           </header>
-          <main className="p-0 h-[calc(100vh-64px)] overflow-hidden">
+          <main className="p-0 h-[calc(100vh-64px)] overflow-hidden bg-muted/20">
             {children}
           </main>
         </SidebarInset>

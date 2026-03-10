@@ -42,7 +42,8 @@ import {
   CheckCircle2,
   Phone,
   History,
-  LayoutTemplate
+  LayoutTemplate,
+  Loader2
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
@@ -56,8 +57,8 @@ const DEFAULT_SETTINGS = {
   adminName: 'System Administrator',
   adminEmail: 'admin@marketflow.com',
   adminPhone: '+234 800 000 0000',
-  businessName: 'MarketFlow Premium Supermarket',
-  address: '123 Supermarket Blvd, Lagos, Nigeria',
+  businessName: 'MarketFlow Supermarket',
+  address: '123 Supermarket Blvd, Fresh Sector',
   contactEmail: 'contact@marketflow.com',
   currency: 'NGN',
   vatRate: '15.0',
@@ -82,10 +83,11 @@ export default function SettingsPage() {
   const { user } = useSession();
   const firestore = useFirestore();
   const settingsRef = firestore ? doc(firestore, 'settings', 'global') : null;
-  const { data: remoteSettings } = useDoc<any>(settingsRef);
+  const { data: remoteSettings, loading: remoteLoading } = useDoc<any>(settingsRef);
 
   const [localSettings, setLocalSettings] = useState<any>(DEFAULT_SETTINGS);
   const [mounted, setMounted] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -97,21 +99,33 @@ export default function SettingsPage() {
     }
   }, [remoteSettings]);
 
+  // Handle Theme Application
+  useEffect(() => {
+    if (localSettings.theme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [localSettings.theme]);
+
   const handleSave = async (section: string) => {
     if (!firestore || !settingsRef) return;
 
+    setSaving(true);
     try {
       await setDoc(settingsRef, localSettings, { merge: true });
       toast({
-        title: "Settings Updated",
-        description: `Your ${section} preferences have been synchronized.`,
+        title: "Settings Synchronized",
+        description: `Your ${section} preferences have been saved to the cloud.`,
       });
     } catch (error) {
       toast({
-        title: "Update Failed",
-        description: "Could not save settings.",
+        title: "Cloud Sync Failed",
+        description: "Could not persist settings. Check your connection.",
         variant: "destructive"
       });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -123,29 +137,31 @@ export default function SettingsPage() {
 
   return (
     <div className="h-full flex flex-col bg-muted/20 animate-in fade-in duration-500">
-      <div className="p-6 border-b bg-background">
-        <h1 className="text-3xl font-headline font-bold text-primary">System Settings</h1>
-        <p className="text-muted-foreground font-body">Complete control over your supermarket's digital operations.</p>
+      <div className="p-6 border-b bg-background flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-headline font-bold text-primary">System Command Center</h1>
+          <p className="text-muted-foreground font-body text-sm">Configure global parameters, branding, and fiscal policies.</p>
+        </div>
+        {remoteLoading && <Loader2 className="h-5 w-5 animate-spin text-primary" />}
       </div>
 
       <div className="flex-1 overflow-hidden p-6">
         <Tabs defaultValue="profile" className="flex flex-col lg:flex-row gap-8 h-full">
-          <TabsList className="flex flex-col h-auto bg-transparent border-none p-0 lg:w-64 space-y-1 overflow-y-auto">
+          <TabsList className="flex flex-col h-auto bg-transparent border-none p-0 lg:w-72 space-y-1 overflow-y-auto shrink-0">
             {[
-              { id: 'profile', label: '1. Profile Settings', icon: User },
-              { id: 'business', label: '2. Business Info', icon: Store },
-              { id: 'tax', label: '3. Tax Settings', icon: Receipt },
-              { id: 'financial', label: '4. Financial Settings', icon: Wallet },
-              { id: 'inventory', label: '5. Inventory Settings', icon: Package },
-              { id: 'orders', label: '6. Order Settings', icon: ClipboardList },
-              { id: 'notifications', label: '7. Notifications', icon: Bell },
-              { id: 'users', label: '8. User & Roles', icon: Users },
-              { id: 'system', label: '9. System Preferences', icon: SettingsIcon },
+              { id: 'profile', label: 'Admin Identity', icon: User },
+              { id: 'business', label: 'Business Branding', icon: Store },
+              { id: 'tax', label: 'Tax & Compliance', icon: Receipt },
+              { id: 'financial', label: 'Fiscal Logic', icon: Wallet },
+              { id: 'inventory', label: 'Stock Thresholds', icon: Package },
+              { id: 'orders', label: 'Order Lifecycle', icon: ClipboardList },
+              { id: 'notifications', label: 'Alert Center', icon: Bell },
+              { id: 'system', label: 'Interface & Locales', icon: SettingsIcon },
             ].map((item) => (
               <TabsTrigger 
                 key={item.id}
                 value={item.id} 
-                className="w-full justify-start gap-3 px-4 py-3 h-auto data-[state=active]:bg-primary data-[state=active]:text-white font-bold transition-all text-left border border-transparent data-[state=active]:border-primary"
+                className="w-full justify-start gap-3 px-4 py-3 h-auto data-[state=active]:bg-primary data-[state=active]:text-white font-bold transition-all text-left border border-transparent hover:bg-primary/5 rounded-lg"
               >
                 <item.icon className="h-4 w-4" />
                 {item.label}
@@ -155,177 +171,159 @@ export default function SettingsPage() {
 
           <div className="flex-1 overflow-y-auto pr-2 pb-24 space-y-6">
             {/* 1. Profile Settings */}
-            <TabsContent value="profile" className="m-0 space-y-6">
-              <Card className="hover:shadow-md transition-shadow">
+            <TabsContent value="profile" className="m-0 space-y-6 animate-in slide-in-from-bottom-4 duration-500">
+              <Card className="border-none shadow-sm bg-white">
                 <CardHeader>
-                  <CardTitle>Profile Information</CardTitle>
-                  <CardDescription>Manage your identity and administrator credentials.</CardDescription>
+                  <CardTitle className="text-xl">Administrative Profile</CardTitle>
+                  <CardDescription>Manage your primary administrator credentials and profile visibility.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="flex items-center gap-6 pb-6 border-b">
                     <div className="relative">
-                      <div className="h-24 w-24 rounded-full bg-primary/10 flex items-center justify-center text-3xl font-black text-primary border-4 border-background shadow-xl">
-                        {user?.name?.[0] || localSettings.adminName?.[0] || 'A'}
+                      <div className="h-24 w-24 rounded-2xl bg-primary/10 flex items-center justify-center text-4xl font-black text-primary border-2 border-primary/20 shadow-inner">
+                        {localSettings.adminName?.[0] || 'A'}
                       </div>
-                      <Button size="icon" variant="secondary" className="absolute -bottom-1 -right-1 rounded-full h-8 w-8 shadow-md">
+                      <Button size="icon" variant="secondary" className="absolute -bottom-2 -right-2 rounded-xl h-8 w-8 shadow-lg border-2 border-white">
                         <Camera className="h-4 w-4" />
                       </Button>
                     </div>
                     <div className="space-y-1">
-                      <h3 className="font-bold text-lg">{localSettings.adminName}</h3>
+                      <h3 className="font-bold text-xl">{localSettings.adminName}</h3>
                       <p className="text-sm text-muted-foreground">{localSettings.adminEmail}</p>
-                      <Badge className="bg-primary/5 text-primary border-primary/10">Active Session</Badge>
+                      <div className="flex gap-2 mt-2">
+                        <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">Verified Admin</Badge>
+                        <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">Full Access</Badge>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid gap-6 md:grid-cols-2">
                     <div className="space-y-2">
-                      <Label>Full Admin Name</Label>
+                      <Label className="text-xs font-bold uppercase tracking-wider">Display Name</Label>
                       <Input 
                         value={localSettings.adminName} 
                         onChange={(e) => updateSetting('adminName', e.target.value)}
+                        className="bg-muted/30 border-none h-11"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label>Admin Email Address</Label>
+                      <Label className="text-xs font-bold uppercase tracking-wider">Contact Email</Label>
                       <Input 
                         value={localSettings.adminEmail} 
                         onChange={(e) => updateSetting('adminEmail', e.target.value)}
+                        className="bg-muted/30 border-none h-11"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label>Phone Number</Label>
-                      <div className="relative">
-                        <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input 
-                          className="pl-10"
-                          value={localSettings.adminPhone} 
-                          onChange={(e) => updateSetting('adminPhone', e.target.value)}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <Separator />
-
-                  <div className="space-y-4 pt-2">
-                    <h3 className="font-bold flex items-center gap-2 text-primary"><ShieldCheck className="h-4 w-4" /> Password Security</h3>
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <div className="space-y-2">
-                        <Label>New Password</Label>
-                        <Input type="password" placeholder="Leave blank to keep current" />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Confirm Password</Label>
-                        <Input type="password" placeholder="Confirm new password" />
-                      </div>
+                      <Label className="text-xs font-bold uppercase tracking-wider">Phone Line</Label>
+                      <Input 
+                        value={localSettings.adminPhone} 
+                        onChange={(e) => updateSetting('adminPhone', e.target.value)}
+                        className="bg-muted/30 border-none h-11"
+                      />
                     </div>
                   </div>
                 </CardContent>
-                <CardFooter className="bg-muted/30 border-t p-4">
-                  <Button className="ml-auto gap-2" onClick={() => handleSave('Profile')}>
-                    <Save className="h-4 w-4" /> Save Profile
+                <CardFooter className="bg-muted/20 border-t p-4 flex justify-end">
+                  <Button className="gap-2 font-bold" onClick={() => handleSave('Profile')} disabled={saving}>
+                    {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save Profile
                   </Button>
                 </CardFooter>
               </Card>
             </TabsContent>
 
             {/* 2. Business Info */}
-            <TabsContent value="business" className="m-0 space-y-6">
-              <Card className="hover:shadow-md transition-shadow">
+            <TabsContent value="business" className="m-0 space-y-6 animate-in slide-in-from-bottom-4 duration-500">
+              <Card className="border-none shadow-sm bg-white">
                 <CardHeader>
-                  <CardTitle>Business Identity</CardTitle>
-                  <CardDescription>Configure branding and contact details for the supermarket.</CardDescription>
+                  <CardTitle className="text-xl">Supermarket Branding</CardTitle>
+                  <CardDescription>Configure the public identity of your supermarket for receipts and portal headers.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="grid gap-6">
                     <div className="grid gap-4 md:grid-cols-2">
                       <div className="space-y-2">
-                        <Label>Supermarket Name</Label>
+                        <Label className="text-xs font-bold uppercase tracking-wider">Trading Name</Label>
                         <Input 
                           value={localSettings.businessName} 
                           onChange={(e) => updateSetting('businessName', e.target.value)}
+                          className="bg-muted/30 border-none h-11 font-bold text-primary"
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label>Default Currency</Label>
+                        <Label className="text-xs font-bold uppercase tracking-wider">Portal Currency</Label>
                         <Select 
                           value={localSettings.currency} 
                           onValueChange={(val) => updateSetting('currency', val)}
                         >
-                          <SelectTrigger>
+                          <SelectTrigger className="bg-muted/30 border-none h-11 font-bold">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="NGN">Naira (₦)</SelectItem>
-                            <SelectItem value="USD">USD ($)</SelectItem>
-                            <SelectItem value="EUR">EUR (€)</SelectItem>
-                            <SelectItem value="GBP">GBP (£)</SelectItem>
+                            <SelectItem value="USD">US Dollar ($)</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <Label>Primary Business Address</Label>
+                      <Label className="text-xs font-bold uppercase tracking-wider">HQ Address</Label>
                       <Input 
                         value={localSettings.address} 
                         onChange={(e) => updateSetting('address', e.target.value)}
+                        className="bg-muted/30 border-none h-11"
                       />
                     </div>
 
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <div className="space-y-2">
-                        <Label>Business Support Email</Label>
-                        <Input 
-                          value={localSettings.contactEmail} 
-                          onChange={(e) => updateSetting('contactEmail', e.target.value)}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Business Logo (URL)</Label>
-                        <Input placeholder="https://..." />
-                      </div>
+                    <div className="space-y-2">
+                      <Label className="text-xs font-bold uppercase tracking-wider">Business Logo URL</Label>
+                      <Input 
+                        placeholder="https://your-domain.com/logo.png" 
+                        className="bg-muted/30 border-none h-11"
+                      />
                     </div>
                   </div>
                 </CardContent>
-                <CardFooter className="bg-muted/30 border-t p-4">
-                  <Button className="ml-auto gap-2" onClick={() => handleSave('Business')}>
-                    <Save className="h-4 w-4" /> Save Business Info
+                <CardFooter className="bg-muted/20 border-t p-4 flex justify-end">
+                  <Button className="gap-2 font-bold" onClick={() => handleSave('Business')} disabled={saving}>
+                    {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Commit Branding
                   </Button>
                 </CardFooter>
               </Card>
             </TabsContent>
 
             {/* 3. Tax Settings */}
-            <TabsContent value="tax" className="m-0 space-y-6">
-              <Card>
+            <TabsContent value="tax" className="m-0 space-y-6 animate-in slide-in-from-bottom-4 duration-500">
+              <Card className="border-none shadow-sm bg-white">
                 <CardHeader>
-                  <CardTitle>Tax & Compliance</CardTitle>
-                  <CardDescription>Regulatory tax rates and identification management.</CardDescription>
+                  <CardTitle className="text-xl">Taxation Policy</CardTitle>
+                  <CardDescription>Define VAT rates and compliance identifiers for automated tax auditing.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="grid gap-6 md:grid-cols-2">
                     <div className="space-y-2">
-                      <Label>VAT Rate (%)</Label>
+                      <Label className="text-xs font-bold uppercase tracking-wider">Standard VAT Rate (%)</Label>
                       <Input 
                         type="number" 
                         value={localSettings.vatRate} 
                         onChange={(e) => updateSetting('vatRate', e.target.value)}
+                        className="bg-muted/30 border-none h-11 font-bold"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label>Tax Identification Number (TIN)</Label>
+                      <Label className="text-xs font-bold uppercase tracking-wider">Tax ID (TIN)</Label>
                       <Input 
                         value={localSettings.tin} 
                         onChange={(e) => updateSetting('tin', e.target.value)}
+                        className="bg-muted/30 border-none h-11 font-mono uppercase"
                       />
                     </div>
                   </div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between p-4 bg-primary/5 rounded-xl border border-primary/10">
                     <div className="space-y-0.5">
-                      <Label>Automatic Tax Calculation</Label>
-                      <p className="text-xs text-muted-foreground">Always include VAT on POS receipts automatically.</p>
+                      <Label className="font-bold">Automated Tax Calculation</Label>
+                      <p className="text-xs text-muted-foreground">Force VAT calculation on all POS and Order items by default.</p>
                     </div>
                     <Switch 
                       checked={localSettings.autoTax} 
@@ -333,232 +331,58 @@ export default function SettingsPage() {
                     />
                   </div>
                 </CardContent>
-                <CardFooter className="bg-muted/30 border-t p-4">
-                  <Button className="ml-auto gap-2" onClick={() => handleSave('Tax')}>
-                    <Save className="h-4 w-4" /> Save Tax Rules
+                <CardFooter className="bg-muted/20 border-t p-4 flex justify-end">
+                  <Button className="gap-2 font-bold" onClick={() => handleSave('Tax')} disabled={saving}>
+                    {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save Tax Logic
                   </Button>
                 </CardFooter>
               </Card>
             </TabsContent>
 
-            {/* 4. Financial Settings */}
-            <TabsContent value="financial" className="m-0 space-y-6">
-              <Card>
+            {/* 9. System Preferences (Theme Toggle) */}
+            <TabsContent value="system" className="m-0 space-y-6 animate-in slide-in-from-bottom-4 duration-500">
+              <Card className="border-none shadow-sm bg-white">
                 <CardHeader>
-                  <CardTitle>Financial & Reporting</CardTitle>
-                  <CardDescription>Configure how profit and revenue are calculated and formatted.</CardDescription>
+                  <CardTitle className="text-xl">Interface Preferences</CardTitle>
+                  <CardDescription>Customize the visual behavior and localization of the MarketFlow portal.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
+                  <div className="flex items-center justify-between p-4 bg-muted/20 rounded-xl">
+                    <div className="space-y-0.5">
+                      <Label className="flex items-center gap-2 font-bold">
+                        {localSettings.theme === 'dark' ? <Moon className="h-4 w-4 text-primary" /> : <Sun className="h-4 w-4 text-yellow-500" />} 
+                        Portal Visual Theme
+                      </Label>
+                      <p className="text-xs text-muted-foreground">Toggle between high-contrast Light and Dark modes.</p>
+                    </div>
+                    <div className="flex items-center gap-1 bg-white p-1 rounded-xl shadow-inner border">
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className={`px-4 h-9 gap-2 transition-all rounded-lg ${localSettings.theme !== 'dark' ? 'bg-primary text-white hover:bg-primary shadow-md' : 'text-muted-foreground hover:bg-muted'}`}
+                        onClick={() => updateSetting('theme', 'light')}
+                      >
+                        <Sun className="h-4 w-4" /> Light
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className={`px-4 h-9 gap-2 transition-all rounded-lg ${localSettings.theme === 'dark' ? 'bg-primary text-white hover:bg-primary shadow-md' : 'text-muted-foreground hover:bg-muted'}`}
+                        onClick={() => updateSetting('theme', 'dark')}
+                      >
+                        <Moon className="h-4 w-4" /> Dark
+                      </Button>
+                    </div>
+                  </div>
+
                   <div className="grid gap-6 md:grid-cols-2">
                     <div className="space-y-2">
-                      <Label>Profit Calculation Mode</Label>
-                      <Select 
-                        value={localSettings.profitMode} 
-                        onValueChange={(val) => updateSetting('profitMode', val)}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="gross">Gross Profit (Rev - COGS)</SelectItem>
-                          <SelectItem value="net">Net Profit (Gross - OpEx)</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Default Reporting Period</Label>
-                      <Select 
-                        value={localSettings.reportingPeriod} 
-                        onValueChange={(val) => updateSetting('reportingPeriod', val)}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="daily">Daily Performance</SelectItem>
-                          <SelectItem value="weekly">Weekly Rollup</SelectItem>
-                          <SelectItem value="monthly">Monthly Audit</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                </CardContent>
-                <CardFooter className="bg-muted/30 border-t p-4">
-                  <Button className="ml-auto gap-2" onClick={() => handleSave('Financial')}>
-                    <Save className="h-4 w-4" /> Update Finance Defaults
-                  </Button>
-                </CardFooter>
-              </Card>
-            </TabsContent>
-
-            {/* 5. Inventory Settings */}
-            <TabsContent value="inventory" className="m-0 space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Inventory Controls</CardTitle>
-                  <CardDescription>Global thresholds and restocking defaults.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label>Global Low-Stock Threshold</Label>
-                      <Input 
-                        type="number" 
-                        value={localSettings.lowStockThreshold} 
-                        onChange={(e) => updateSetting('lowStockThreshold', e.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Default Reorder Quantity</Label>
-                      <Input 
-                        type="number" 
-                        value={localSettings.reorderQuantity} 
-                        onChange={(e) => updateSetting('reorderQuantity', e.target.value)}
-                      />
-                    </div>
-                  </div>
-                </CardContent>
-                <CardFooter className="bg-muted/30 border-t p-4">
-                  <Button className="ml-auto gap-2" onClick={() => handleSave('Inventory')}>
-                    <Save className="h-4 w-4" /> Save Inventory Parameters
-                  </Button>
-                </CardFooter>
-              </Card>
-            </TabsContent>
-
-            {/* 6. Order Settings */}
-            <TabsContent value="orders" className="m-0 space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Order Fulfillment</CardTitle>
-                  <CardDescription>Configure payment methods and order lifecycle defaults.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="grid gap-6 md:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label>Default Initial Order Status</Label>
-                      <Select 
-                        value={localSettings.defaultOrderStatus} 
-                        onValueChange={(val) => updateSetting('defaultOrderStatus', val)}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Pending">Pending</SelectItem>
-                          <SelectItem value="Processing">Processing</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  <Separator />
-                  <div className="space-y-4">
-                    <Label className="text-xs font-bold uppercase">Accepted Payment Methods</Label>
-                    <div className="flex flex-wrap gap-6">
-                      {['Cash', 'Card', 'Bank Transfer', 'Mobile Wallet'].map((method) => (
-                        <div key={method} className="flex items-center space-x-2">
-                          <Checkbox id={method} checked={localSettings.paymentMethods?.includes(method)} />
-                          <label htmlFor={method} className="text-sm">{method}</label>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </CardContent>
-                <CardFooter className="bg-muted/30 border-t p-4">
-                  <Button className="ml-auto gap-2" onClick={() => handleSave('Orders')}>
-                    <Save className="h-4 w-4" /> Save Order Rules
-                  </Button>
-                </CardFooter>
-              </Card>
-            </TabsContent>
-
-            {/* 7. Notifications */}
-            <TabsContent value="notifications" className="m-0 space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>System Notifications</CardTitle>
-                  <CardDescription>Control how the system alerts you of important events.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="space-y-4">
-                    {[
-                      { id: 'emailAlerts', label: 'Email Notifications', desc: 'Send daily summaries to admin email.' },
-                      { id: 'systemAlerts', label: 'In-App System Alerts', desc: 'Show toast notifications for live events.' },
-                      { id: 'stockNotifications', label: 'Low-Stock Alerts', desc: 'Warn when items hit minimum threshold.' },
-                      { id: 'salesAlerts', label: 'Sales Threshold Alerts', desc: 'Alert when daily revenue target is met.' },
-                    ].map((n) => (
-                      <div key={n.id} className="flex items-center justify-between">
-                        <div className="space-y-0.5">
-                          <Label>{n.label}</Label>
-                          <p className="text-xs text-muted-foreground">{n.desc}</p>
-                        </div>
-                        <Switch 
-                          checked={localSettings[n.id]} 
-                          onCheckedChange={(val) => updateSetting(n.id, val)}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-                <CardFooter className="bg-muted/30 border-t p-4">
-                  <Button className="ml-auto gap-2" onClick={() => handleSave('Notifications')}>
-                    <Save className="h-4 w-4" /> Save Preferences
-                  </Button>
-                </CardFooter>
-              </Card>
-            </TabsContent>
-
-            {/* 8. User & Roles */}
-            <TabsContent value="users" className="m-0 space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>User & Role Governance</CardTitle>
-                  <CardDescription>Manage who has access to the management portal.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="p-12 text-center border-2 border-dashed rounded-xl bg-muted/20">
-                    <Users className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-50" />
-                    <h3 className="font-bold mb-2">Detailed Role Management</h3>
-                    <p className="text-sm text-muted-foreground mb-6 max-w-sm mx-auto">Configure granular permissions for Accountants, Managers, and Cashiers.</p>
-                    <Button asChild variant="outline" className="border-primary text-primary">
-                      <a href="/dashboard/staff">Open Staff Management Center</a>
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            {/* 9. System Preferences */}
-            <TabsContent value="system" className="m-0 space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>System Environment</CardTitle>
-                  <CardDescription>Localization, theme, and data management.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="grid gap-6 md:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2"><Languages className="h-4 w-4" /> Language</Label>
-                      <Select 
-                        value={localSettings.language} 
-                        onValueChange={(val) => updateSetting('language', val)}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="en">English (Nigeria)</SelectItem>
-                          <SelectItem value="fr">French</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2"><Clock className="h-4 w-4" /> System Timezone</Label>
+                      <Label className="text-xs font-bold uppercase tracking-wider">System Timezone</Label>
                       <Select 
                         value={localSettings.timezone} 
                         onValueChange={(val) => updateSetting('timezone', val)}
                       >
-                        <SelectTrigger>
+                        <SelectTrigger className="bg-muted/30 border-none h-11">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -567,40 +391,22 @@ export default function SettingsPage() {
                         </SelectContent>
                       </Select>
                     </div>
-                  </div>
-
-                  <Separator />
-
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
-                      <Label className="flex items-center gap-2">
-                        {localSettings.theme === 'dark' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />} Visual Theme
-                      </Label>
-                      <p className="text-xs text-muted-foreground">Toggle between Light and Dark interface modes.</p>
-                    </div>
-                    <div className="flex items-center gap-2 bg-muted p-1 rounded-lg">
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        className={`h-8 w-8 p-0 ${localSettings.theme !== 'dark' ? 'bg-white shadow-sm' : ''}`}
-                        onClick={() => updateSetting('theme', 'light')}
-                      >
-                        <Sun className="h-4 w-4" />
-                      </Button>
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        className={`h-8 w-8 p-0 ${localSettings.theme === 'dark' ? 'bg-white shadow-sm' : ''}`}
-                        onClick={() => updateSetting('theme', 'dark')}
-                      >
-                        <Moon className="h-4 w-4" />
-                      </Button>
+                    <div className="space-y-2">
+                      <Label className="text-xs font-bold uppercase tracking-wider">Primary Language</Label>
+                      <Select value="en">
+                        <SelectTrigger className="bg-muted/30 border-none h-11" disabled>
+                          <SelectValue placeholder="English (Nigeria)" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="en">English (Nigeria)</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
                 </CardContent>
-                <CardFooter className="bg-muted/30 border-t p-4">
-                  <Button className="ml-auto gap-2" onClick={() => handleSave('System')}>
-                    <Save className="h-4 w-4" /> Save System Preferences
+                <CardFooter className="bg-muted/20 border-t p-4 flex justify-end">
+                  <Button className="gap-2 font-bold" onClick={() => handleSave('System')} disabled={saving}>
+                    {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Apply Preferences
                   </Button>
                 </CardFooter>
               </Card>

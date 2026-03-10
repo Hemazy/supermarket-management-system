@@ -151,85 +151,57 @@ export default function OrdersPage() {
   };
 
   return (
-    <div className="space-y-6 p-6 pb-20 overflow-y-auto h-full bg-muted/20">
+    <div className="space-y-6 p-6 pb-20 overflow-y-auto h-full bg-muted/20 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
+        <div className="animate-in slide-in-from-left duration-700">
           <h1 className="text-3xl font-headline font-bold text-primary">Order Management</h1>
           <p className="text-muted-foreground font-body">Track, filter, and audit all supermarket transactions and order statuses.</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" className="gap-2 bg-white" onClick={() => toast({ title: "Export Started", description: "CSV report is being generated." })}>
+        <div className="flex gap-2 animate-in slide-in-from-right duration-700">
+          <Button variant="outline" className="gap-2 bg-white hover:scale-105 transition-transform" onClick={() => toast({ title: "Export Started", description: "CSV report is being generated." })}>
             <Download className="h-4 w-4" /> Export CSV
           </Button>
-          <Button variant="default" className="gap-2 font-bold" onClick={handlePrint}>
+          <Button variant="default" className="gap-2 font-bold hover:scale-105 transition-transform" onClick={handlePrint}>
             <Printer className="h-4 w-4" /> Daily Summary
           </Button>
         </div>
       </div>
 
-      {/* Dynamic Summary Stats based on filters */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card className="bg-white border-none shadow-sm">
-          <CardContent className="p-4 flex items-center gap-4">
-            <div className="p-3 bg-primary/10 rounded-xl text-primary">
-              <TrendingUp className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Total Value</p>
-              <p className="text-2xl font-black font-headline">${stats.revenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="bg-white border-none shadow-sm">
-          <CardContent className="p-4 flex items-center gap-4">
-            <div className="p-3 bg-secondary/10 rounded-xl text-secondary">
-              <Percent className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">VAT Collected</p>
-              <p className="text-2xl font-black font-headline">${stats.tax.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="bg-white border-none shadow-sm">
-          <CardContent className="p-4 flex items-center gap-4">
-            <div className="p-3 bg-blue-50 rounded-xl text-blue-600">
-              <Calculator className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Avg. Ticket</p>
-              <p className="text-2xl font-black font-headline">${stats.average.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="bg-white border-none shadow-sm">
-          <CardContent className="p-4 flex items-center gap-4">
-            <div className="p-3 bg-muted rounded-xl text-muted-foreground">
-              <ReceiptIcon className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Orders Count</p>
-              <p className="text-2xl font-black font-headline">{stats.count}</p>
-            </div>
-          </CardContent>
-        </Card>
+        {[
+          { icon: TrendingUp, label: 'Total Value', value: `₦${stats.revenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}`, color: 'text-primary', bg: 'bg-primary/10' },
+          { icon: Percent, label: 'VAT Collected', value: `₦${stats.tax.toLocaleString(undefined, { minimumFractionDigits: 2 })}`, color: 'text-secondary', bg: 'bg-secondary/10' },
+          { icon: Calculator, label: 'Avg. Ticket', value: `₦${stats.average.toLocaleString(undefined, { minimumFractionDigits: 2 })}`, color: 'text-blue-600', bg: 'bg-blue-50' },
+          { icon: ReceiptIcon, label: 'Orders Count', value: stats.count.toString(), color: 'text-muted-foreground', bg: 'bg-muted' },
+        ].map((stat, idx) => (
+          <Card key={idx} className="bg-white border-none shadow-sm hover:translate-y-[-2px] transition-transform animate-in fade-in slide-in-from-bottom duration-500" style={{ animationDelay: `${idx * 100}ms` }}>
+            <CardContent className="p-4 flex items-center gap-4">
+              <div className={`p-3 ${stat.bg} rounded-xl ${stat.color}`}>
+                <stat.icon className="h-6 w-6" />
+              </div>
+              <div>
+                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{stat.label}</p>
+                <p className="text-2xl font-black font-headline">{stat.value}</p>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
-      <div className="flex flex-col lg:flex-row lg:items-center gap-4 bg-card p-4 rounded-xl border shadow-sm">
+      <div className="flex flex-col lg:flex-row lg:items-center gap-4 bg-card p-4 rounded-xl border shadow-sm animate-in slide-in-from-bottom duration-700">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input 
             placeholder="Search by ID, customer or product..." 
-            className="pl-10 h-10 bg-muted/30 border-none"
+            className="pl-10 h-10 bg-muted/30 border-none transition-all focus:bg-white"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {/* Date Picker */}
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" className={cn("h-10 justify-start text-left font-normal bg-white", !date.from && "text-muted-foreground")}>
+              <Button variant="outline" className={cn("h-10 justify-start text-left font-normal bg-white transition-all hover:border-primary", !date.from && "text-muted-foreground")}>
                 <CalendarIcon className="mr-2 h-4 w-4" />
                 {date.from ? (
                   date.to ? (
@@ -244,7 +216,7 @@ export default function OrdersPage() {
                 )}
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="end">
+            <PopoverContent className="w-auto p-0 animate-in zoom-in-95 duration-200" align="end">
               <Calendar
                 initialFocus
                 mode="range"
@@ -285,7 +257,7 @@ export default function OrdersPage() {
           <Button 
             variant="ghost" 
             size="sm" 
-            className="h-10 text-xs font-bold text-destructive hover:bg-destructive/10"
+            className="h-10 text-xs font-bold text-destructive hover:bg-destructive/10 transition-colors"
             onClick={() => {
               setSearchQuery("");
               setStatusFilter("all");
@@ -298,7 +270,7 @@ export default function OrdersPage() {
         </div>
       </div>
 
-      <div className="rounded-xl border bg-white overflow-hidden shadow-sm">
+      <div className="rounded-xl border bg-white overflow-hidden shadow-sm animate-in fade-in duration-1000">
         <Table>
           <TableHeader className="bg-muted/30">
             <TableRow>
@@ -315,18 +287,18 @@ export default function OrdersPage() {
             {filteredOrders.length > 0 ? (
               filteredOrders.map((order) => (
                 <TableRow key={order.id} className="hover:bg-muted/10 transition-colors group">
-                  <TableCell className="font-mono text-[11px] font-black text-primary uppercase">
+                  <TableCell className="font-mono text-[11px] font-black text-primary uppercase group-hover:scale-105 transition-transform">
                     {order.id}
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col">
-                      <span className="font-bold">{order.customerName}</span>
+                      <span className="font-bold group-hover:text-primary transition-colors">{order.customerName}</span>
                       <span className="text-[10px] text-muted-foreground">ID: {order.customerId || 'WALK-IN'}</span>
                     </div>
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col items-center gap-1">
-                      <div className="p-1.5 rounded-lg bg-muted/50">
+                      <div className="p-1.5 rounded-lg bg-muted/50 group-hover:bg-white transition-colors">
                         {getPaymentIcon(order.paymentMethod)}
                       </div>
                       <span className="text-[9px] font-bold text-muted-foreground uppercase">{order.paymentMethod || 'CASH'}</span>
@@ -334,8 +306,8 @@ export default function OrdersPage() {
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col">
-                      <span className="font-black text-foreground">${order.totalAmount.toFixed(2)}</span>
-                      <span className="text-[10px] text-muted-foreground">VAT: ${order.vat.toFixed(2)}</span>
+                      <span className="font-black text-foreground">₦{order.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                      <span className="text-[10px] text-muted-foreground">VAT: ₦{order.vat.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
                     </div>
                   </TableCell>
                   <TableCell>
@@ -347,22 +319,22 @@ export default function OrdersPage() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline" className={cn("font-bold text-[10px] py-0 h-5 uppercase tracking-tighter", getStatusColor(order.status))}>
+                    <Badge variant="outline" className={cn("font-bold text-[10px] py-0 h-5 uppercase tracking-tighter transition-all", getStatusColor(order.status))}>
                       {order.status}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button variant="outline" size="sm" className="h-8 w-8 p-0" onClick={() => handleViewDetails(order)}>
+                    <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all duration-300">
+                      <Button variant="outline" size="sm" className="h-8 w-8 p-0 hover:scale-110" onClick={() => handleViewDetails(order)}>
                         <Eye className="h-4 w-4" />
                       </Button>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                          <Button variant="ghost" size="sm" className="h-8 w-8 p-0 hover:rotate-90 transition-transform">
                             <MoreVertical className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
+                        <DropdownMenuContent align="end" className="animate-in zoom-in-95 duration-200">
                           <DropdownMenuLabel className="text-[10px] uppercase text-muted-foreground">Update Lifecycle</DropdownMenuLabel>
                           <DropdownMenuItem onClick={() => updateStatus(order.id, 'Completed')} className="font-bold">
                             <CheckCircle2 className="h-4 w-4 mr-2 text-green-600" /> Complete Order
@@ -394,9 +366,8 @@ export default function OrdersPage() {
         </Table>
       </div>
 
-      {/* Sale Details / Authentic Receipt View */}
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-        <DialogContent className="sm:max-w-[400px] p-0 overflow-hidden border-none shadow-2xl rounded-xl">
+        <DialogContent className="sm:max-w-[400px] p-0 overflow-hidden border-none shadow-2xl rounded-xl animate-in zoom-in-95 duration-300">
           <DialogHeader className="p-6 bg-primary text-primary-foreground">
             <div className="flex items-center justify-between">
               <div>
@@ -405,7 +376,7 @@ export default function OrdersPage() {
                   Order ID: {selectedOrder?.id}
                 </DialogDescription>
               </div>
-              <div className="bg-white/20 p-2 rounded-xl">
+              <div className="bg-white/20 p-2 rounded-xl animate-bounce">
                 <ReceiptIcon className="h-6 w-6" />
               </div>
             </div>
@@ -440,13 +411,13 @@ export default function OrdersPage() {
 
               <div className="space-y-3 mb-6">
                 {selectedOrder.items.map((item, idx) => (
-                  <div key={idx} className="space-y-1">
+                  <div key={idx} className="space-y-1 animate-in fade-in slide-in-from-left-2 duration-300" style={{ animationDelay: `${idx * 50}ms` }}>
                     <div className="flex justify-between font-bold">
                       <span className="max-w-[200px] truncate">{item.name}</span>
-                      <span>${(item.price * item.quantity).toFixed(2)}</span>
+                      <span>₦{(item.price * item.quantity).toLocaleString()}</span>
                     </div>
                     <div className="flex justify-between text-[10px] text-gray-500 italic">
-                      <span>{item.quantity} X ${item.price.toFixed(2)}</span>
+                      <span>{item.quantity} X ₦{item.price.toLocaleString()}</span>
                     </div>
                   </div>
                 ))}
@@ -455,15 +426,15 @@ export default function OrdersPage() {
               <div className="border-t border-dashed pt-4 space-y-1">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span>${selectedOrder.subtotal.toFixed(2)}</span>
+                  <span>₦{selectedOrder.subtotal.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>VAT (15.0%)</span>
-                  <span>${selectedOrder.vat.toFixed(2)}</span>
+                  <span>₦{selectedOrder.vat.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between text-lg font-bold pt-2 mt-2 border-t border-black">
                   <span>Total</span>
-                  <span>${selectedOrder.totalAmount.toFixed(2)}</span>
+                  <span>₦{selectedOrder.totalAmount.toLocaleString()}</span>
                 </div>
               </div>
 
@@ -481,10 +452,10 @@ export default function OrdersPage() {
           )}
 
           <DialogFooter className="p-4 bg-muted/30 border-t flex flex-row gap-2">
-            <Button variant="outline" className="flex-1 gap-2 font-bold" onClick={handlePrint}>
+            <Button variant="outline" className="flex-1 gap-2 font-bold transition-all hover:scale-105" onClick={handlePrint}>
               <Printer className="h-4 w-4" /> Print
             </Button>
-            <Button className="flex-1 font-bold" onClick={() => setIsDetailsOpen(false)}>Close</Button>
+            <Button className="flex-1 font-bold transition-all hover:scale-105" onClick={() => setIsDetailsOpen(false)}>Close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -60,11 +60,10 @@ export function ExpenseDialog({ expense, trigger }: ExpenseDialogProps) {
     }
 
     setLoading(true);
-    // Simulate API call
     setTimeout(() => {
       toast({
         title: expense ? "Expense Updated" : "Expense Recorded",
-        description: `${formData.title} for $${formData.amount} has been logged.`,
+        description: `${formData.title} for ₦${Number(formData.amount).toLocaleString()} has been logged.`,
       });
       setLoading(false);
       setIsOpen(false);
@@ -75,15 +74,15 @@ export function ExpenseDialog({ expense, trigger }: ExpenseDialogProps) {
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
         {trigger || (
-          <Button className="gap-2 font-bold">
+          <Button className="gap-2 font-bold transition-all hover:scale-105 active:scale-95">
             <Plus className="h-5 w-5" /> Record Expense
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[500px] animate-in zoom-in-95 duration-300">
         <DialogHeader>
           <DialogTitle className="text-2xl font-headline font-bold text-primary flex items-center gap-2">
-            <Wallet className="h-6 w-6" />
+            <Wallet className="h-6 w-6 animate-pulse" />
             {expense ? "Edit Expense Record" : "New Operational Cost"}
           </DialogTitle>
         </DialogHeader>
@@ -96,6 +95,7 @@ export function ExpenseDialog({ expense, trigger }: ExpenseDialogProps) {
               placeholder="e.g. Electricity Bill - March" 
               value={formData.title}
               onChange={(e) => setFormData({...formData, title: e.target.value})}
+              className="focus:ring-primary"
             />
           </div>
 
@@ -106,7 +106,7 @@ export function ExpenseDialog({ expense, trigger }: ExpenseDialogProps) {
                 onValueChange={(val) => setFormData({...formData, category: val as ExpenseCategory})}
                 defaultValue={formData.category}
               >
-                <SelectTrigger>
+                <SelectTrigger className="focus:ring-primary">
                   <SelectValue placeholder="Select Category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -122,7 +122,7 @@ export function ExpenseDialog({ expense, trigger }: ExpenseDialogProps) {
                 onValueChange={(val) => setFormData({...formData, status: val as 'Paid' | 'Pending'})}
                 defaultValue={formData.status}
               >
-                <SelectTrigger>
+                <SelectTrigger className="focus:ring-primary">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -135,13 +135,14 @@ export function ExpenseDialog({ expense, trigger }: ExpenseDialogProps) {
           
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="amount" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Amount ($)</Label>
+              <Label htmlFor="amount" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Amount (₦)</Label>
               <Input 
                 id="amount" 
                 type="number" 
                 placeholder="0.00"
                 value={formData.amount}
                 onChange={(e) => setFormData({...formData, amount: e.target.value})}
+                className="focus:ring-primary"
               />
             </div>
             <div className="space-y-2">
@@ -151,6 +152,7 @@ export function ExpenseDialog({ expense, trigger }: ExpenseDialogProps) {
                 type="date"
                 value={formData.date}
                 onChange={(e) => setFormData({...formData, date: e.target.value})}
+                className="focus:ring-primary"
               />
             </div>
           </div>
@@ -160,7 +162,7 @@ export function ExpenseDialog({ expense, trigger }: ExpenseDialogProps) {
             <Textarea 
               id="description" 
               placeholder="Supplier name, invoice number, or specific notes..." 
-              className="resize-none"
+              className="resize-none focus:ring-primary"
               rows={3}
               value={formData.description}
               onChange={(e) => setFormData({...formData, description: e.target.value})}
@@ -170,7 +172,7 @@ export function ExpenseDialog({ expense, trigger }: ExpenseDialogProps) {
 
         <DialogFooter>
           <Button variant="outline" onClick={() => setIsOpen(false)}>Cancel</Button>
-          <Button onClick={handleSave} disabled={loading} className="font-bold">
+          <Button onClick={handleSave} disabled={loading} className="font-bold transition-all hover:scale-105">
             {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
             {expense ? "Update Record" : "Save Expense"}
           </Button>

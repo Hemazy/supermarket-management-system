@@ -52,7 +52,7 @@ export default function ExpensesPage() {
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
-  const MONTHLY_BUDGET = 15000;
+  const MONTHLY_BUDGET = 1500000;
 
   useEffect(() => {
     setMounted(true);
@@ -79,14 +79,14 @@ export default function ExpensesPage() {
   if (!mounted) return null;
 
   return (
-    <div className="space-y-6 p-6 pb-24 overflow-y-auto h-full bg-muted/20">
+    <div className="space-y-6 p-6 pb-24 overflow-y-auto h-full bg-muted/20 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
+        <div className="animate-in slide-in-from-left duration-700">
           <h1 className="text-3xl font-headline font-bold text-primary">Expense Management</h1>
           <p className="text-muted-foreground font-body">Track, categorize and audit operational costs to optimize margins.</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" className="gap-2 bg-white">
+        <div className="flex gap-2 animate-in slide-in-from-right duration-700">
+          <Button variant="outline" className="gap-2 bg-white hover:scale-105 transition-transform">
             <Download className="h-4 w-4" /> Export Report
           </Button>
           <ExpenseDialog />
@@ -94,14 +94,14 @@ export default function ExpensesPage() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        <Card className="bg-white border-none shadow-sm relative overflow-hidden">
+        <Card className="bg-white border-none shadow-sm relative overflow-hidden animate-in zoom-in-95 duration-700">
           <CardContent className="p-6">
             <div className="flex justify-between items-start mb-4">
               <div className="space-y-1">
                 <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Monthly Budget</p>
-                <p className="text-3xl font-black font-headline">${totalExpense.toLocaleString()}<span className="text-sm font-normal text-muted-foreground"> / ${MONTHLY_BUDGET.toLocaleString()}</span></p>
+                <p className="text-3xl font-black font-headline">₦{totalExpense.toLocaleString()}<span className="text-sm font-normal text-muted-foreground"> / ₦{MONTHLY_BUDGET.toLocaleString()}</span></p>
               </div>
-              <div className={`p-2 rounded-lg ${budgetUsagePercent > 85 ? 'bg-destructive/10 text-destructive' : 'bg-green-100 text-green-600'}`}>
+              <div className={`p-2 rounded-lg ${budgetUsagePercent > 85 ? 'bg-destructive/10 text-destructive animate-pulse' : 'bg-green-100 text-green-600'}`}>
                 {budgetUsagePercent > 85 ? <AlertCircle className="h-5 w-5" /> : <TrendingUp className="h-5 w-5" />}
               </div>
             </div>
@@ -111,35 +111,30 @@ export default function ExpensesPage() {
                 <span className={budgetUsagePercent > 85 ? 'text-destructive' : 'text-muted-foreground'}>
                   {budgetUsagePercent.toFixed(1)}% Consumed
                 </span>
-                <span className="text-muted-foreground">Threshold: $15,000</span>
+                <span className="text-muted-foreground">Threshold: ₦1,500,000</span>
               </div>
             </div>
-            {budgetUsagePercent > 85 && (
-              <div className="mt-4 p-2 bg-destructive/5 border border-destructive/10 rounded-lg text-[10px] text-destructive font-bold animate-pulse flex items-center gap-2">
-                <AlertCircle className="h-3 w-3" /> BUDGET THRESHOLD ALERT: Review non-essential spending.
-              </div>
-            )}
           </CardContent>
         </Card>
 
-        <Card className="bg-white border-none shadow-sm">
+        <Card className="bg-white border-none shadow-sm hover:translate-y-[-4px] transition-transform animate-in zoom-in-95 duration-700 delay-100">
           <CardContent className="p-6 flex items-center gap-4 h-full">
-            <div className="p-4 bg-blue-50 text-blue-600 rounded-2xl">
+            <div className="p-4 bg-blue-50 text-blue-600 rounded-2xl group-hover:scale-110 transition-transform">
               <Wallet className="h-8 w-8" />
             </div>
             <div>
               <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Pending Liabilities</p>
               <p className="text-3xl font-black font-headline text-primary">
-                ${MOCK_EXPENSES.filter(e => e.status === 'Pending').reduce((s, e) => s + e.amount, 0).toLocaleString()}
+                ₦{MOCK_EXPENSES.filter(e => e.status === 'Pending').reduce((s, e) => s + e.amount, 0).toLocaleString()}
               </p>
               <p className="text-[10px] text-muted-foreground font-medium mt-1">Due within current cycle</p>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-white border-none shadow-sm">
+        <Card className="bg-white border-none shadow-sm hover:translate-y-[-4px] transition-transform animate-in zoom-in-95 duration-700 delay-200">
           <CardContent className="p-6 flex items-center gap-4 h-full">
-            <div className="p-4 bg-yellow-50 text-yellow-600 rounded-2xl">
+            <div className="p-4 bg-yellow-50 text-yellow-600 rounded-2xl group-hover:scale-110 transition-transform">
               <CalendarIcon className="h-8 w-8" />
             </div>
             <div>
@@ -153,12 +148,12 @@ export default function ExpensesPage() {
         </Card>
       </div>
 
-      <div className="flex flex-col lg:flex-row items-center gap-4 bg-card p-4 rounded-xl border shadow-sm">
+      <div className="flex flex-col lg:flex-row items-center gap-4 bg-card p-4 rounded-xl border shadow-sm animate-in slide-in-from-bottom duration-700">
         <div className="relative flex-1 w-full">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input 
             placeholder="Search expense titles, IDs, or categories..." 
-            className="pl-10 bg-muted/30 border-none h-10"
+            className="pl-10 bg-muted/30 border-none h-10 transition-all focus:bg-white"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -188,13 +183,13 @@ export default function ExpensesPage() {
             </SelectContent>
           </Select>
 
-          <Button variant="outline" size="icon" className="h-10 w-10 bg-white">
+          <Button variant="outline" size="icon" className="h-10 w-10 bg-white hover:rotate-90 transition-transform">
             <Filter className="h-4 w-4" />
           </Button>
         </div>
       </div>
 
-      <div className="rounded-xl border bg-white overflow-hidden shadow-sm">
+      <div className="rounded-xl border bg-white overflow-hidden shadow-sm animate-in fade-in duration-1000">
         <Table>
           <TableHeader className="bg-muted/30">
             <TableRow>
@@ -212,7 +207,7 @@ export default function ExpensesPage() {
                 <TableRow key={expense.id} className="hover:bg-muted/20 transition-colors group">
                   <TableCell>
                     <div className="flex flex-col">
-                      <span className="font-bold text-foreground">{expense.title}</span>
+                      <span className="font-bold text-foreground group-hover:text-primary transition-colors">{expense.title}</span>
                       <span className="text-[10px] text-muted-foreground font-mono uppercase">ID: {expense.id}</span>
                     </div>
                   </TableCell>
@@ -225,7 +220,7 @@ export default function ExpensesPage() {
                     {new Date(expense.date).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
                   </TableCell>
                   <TableCell className="font-black text-red-600">
-                    -${expense.amount.toFixed(2)}
+                    -₦{expense.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </TableCell>
                   <TableCell>
                     <Badge 
@@ -238,7 +233,7 @@ export default function ExpensesPage() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
+                    <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <ExpenseDialog 
                         expense={expense} 
                         trigger={

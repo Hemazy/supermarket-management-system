@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react";
@@ -31,17 +30,15 @@ export default function RootLoginPage() {
 
   const handleLogin = (role: 'Admin' | 'Staff' | 'Customer') => {
     login(role);
-    // Redirect to dashboard for management roles, or stay on root for customers (though storefront is removed)
     router.push(role === 'Customer' ? '/' : '/dashboard');
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      {/* 1. Header / Top Bar */}
-      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <div className="min-h-screen flex flex-col bg-background selection:bg-primary selection:text-white">
+      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 animate-in fade-in slide-in-from-top duration-500">
         <div className="container mx-auto px-4 flex h-16 items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="bg-primary p-1.5 rounded-lg">
+          <div className="flex items-center gap-2 group cursor-pointer">
+            <div className="bg-primary p-1.5 rounded-lg group-hover:rotate-12 transition-transform duration-300">
               <Store className="h-6 w-6 text-primary-foreground" />
             </div>
             <div className="flex flex-col">
@@ -55,7 +52,7 @@ export default function RootLoginPage() {
             <Link href="#" className="hover:text-primary transition-colors">Help</Link>
           </nav>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" className="text-xs font-bold gap-2">
+            <Button variant="ghost" size="sm" className="text-xs font-bold gap-2 hover:bg-primary/5">
               <HelpCircle className="h-4 w-4" /> Need Help?
             </Button>
           </div>
@@ -63,10 +60,8 @@ export default function RootLoginPage() {
       </header>
 
       <main className="flex-1 flex flex-col">
-        {/* 2 & 3. Hero Section (Split Layout) */}
         <section className="container mx-auto px-4 py-12 lg:py-24 grid lg:grid-cols-2 gap-16 items-center">
-          {/* Left Side: Info */}
-          <div className="space-y-8 animate-in fade-in slide-in-from-left-4 duration-700">
+          <div className="space-y-8 animate-in fade-in slide-in-from-left-8 duration-700">
             <div className="space-y-4">
               <h1 className="text-5xl lg:text-7xl font-headline font-bold tracking-tight text-primary leading-tight">
                 Supermarket <br />
@@ -83,7 +78,7 @@ export default function RootLoginPage() {
                 { text: "Track multi-channel sales and operational expenses", icon: Receipt },
                 { text: "Generate comprehensive financial & tax reports", icon: BarChart3 },
               ].map((item, i) => (
-                <div key={i} className="flex items-center gap-3 text-foreground font-medium">
+                <div key={i} className="flex items-center gap-3 text-foreground font-medium hover:translate-x-2 transition-transform duration-300">
                   <div className="bg-primary/10 p-1 rounded-full text-primary">
                     <CheckCircle2 className="h-5 w-5" />
                   </div>
@@ -91,18 +86,10 @@ export default function RootLoginPage() {
                 </div>
               ))}
             </div>
-
-            <div className="pt-8">
-              <div className="flex items-center gap-4 text-xs font-bold text-muted-foreground uppercase tracking-widest">
-                <span>Trusted by Modern Retailers</span>
-                <div className="h-px flex-1 bg-border" />
-              </div>
-            </div>
           </div>
 
-          {/* Right Side: Login Form */}
-          <div className="flex justify-center lg:justify-end animate-in fade-in slide-in-from-right-4 duration-700">
-            <Card className="w-full max-w-md shadow-2xl border-none ring-1 ring-border bg-white/50 backdrop-blur-xl">
+          <div className="flex justify-center lg:justify-end animate-in fade-in slide-in-from-right-8 duration-700">
+            <Card className="w-full max-w-md shadow-2xl border-none ring-1 ring-border bg-white/50 backdrop-blur-xl hover:shadow-primary/5 transition-shadow">
               <CardHeader className="space-y-1 text-center lg:text-left">
                 <CardTitle className="text-3xl font-headline font-bold">Sign In</CardTitle>
                 <CardDescription className="text-base">
@@ -117,7 +104,7 @@ export default function RootLoginPage() {
                       id="email" 
                       type="email" 
                       placeholder="admin@marketflow.com"
-                      className="h-12 border-muted-foreground/20 focus:ring-primary"
+                      className="h-12 border-muted-foreground/20 focus:ring-primary transition-all"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                     />
@@ -133,15 +120,15 @@ export default function RootLoginPage() {
                       id="password" 
                       type="password"
                       placeholder="••••••••"
-                      className="h-12 border-muted-foreground/20 focus:ring-primary"
+                      className="h-12 border-muted-foreground/20 focus:ring-primary transition-all"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                     />
                   </div>
                 </div>
 
-                <Button className="w-full h-12 text-lg font-bold shadow-lg" onClick={() => handleLogin('Admin')}>
-                  Login to Dashboard <ArrowRight className="ml-2 h-5 w-5" />
+                <Button className="w-full h-12 text-lg font-bold shadow-lg hover:scale-[1.02] active:scale-[0.98] transition-all" onClick={() => handleLogin('Admin')}>
+                  Login to Dashboard <ArrowRight className="ml-2 h-5 w-5 animate-pulse" />
                 </Button>
 
                 <div className="relative">
@@ -154,15 +141,15 @@ export default function RootLoginPage() {
                 </div>
 
                 <div className="grid grid-cols-3 gap-3">
-                  <Button variant="outline" size="sm" onClick={() => handleLogin('Admin')} className="flex-col h-20 gap-2 border-primary/20 hover:bg-primary/5 hover:text-primary transition-all">
+                  <Button variant="outline" size="sm" onClick={() => handleLogin('Admin')} className="flex-col h-20 gap-2 border-primary/20 hover:bg-primary hover:text-white hover:scale-105 transition-all">
                     <ShieldCheck className="h-5 w-5" />
                     <span className="text-[10px] font-bold uppercase tracking-tighter">Admin</span>
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => handleLogin('Staff')} className="flex-col h-20 gap-2 border-secondary/20 hover:bg-secondary/5 hover:text-secondary transition-all">
+                  <Button variant="outline" size="sm" onClick={() => handleLogin('Staff')} className="flex-col h-20 gap-2 border-secondary/20 hover:bg-secondary hover:text-white hover:scale-105 transition-all">
                     <Users className="h-5 w-5" />
                     <span className="text-[10px] font-bold uppercase tracking-tighter">Staff</span>
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => handleLogin('Customer')} className="flex-col h-20 gap-2 hover:bg-muted/5 transition-all">
+                  <Button variant="outline" size="sm" onClick={() => handleLogin('Customer')} className="flex-col h-20 gap-2 hover:bg-muted/5 hover:scale-105 transition-all">
                     <ShoppingBag className="h-5 w-5" />
                     <span className="text-[10px] font-bold uppercase tracking-tighter">Customer</span>
                   </Button>
@@ -180,10 +167,9 @@ export default function RootLoginPage() {
           </div>
         </section>
 
-        {/* 4. Feature Highlights */}
-        <section className="bg-muted/30 py-24 border-y">
+        <section className="bg-muted/30 py-24 border-y overflow-hidden">
           <div className="container mx-auto px-4">
-            <div className="text-center space-y-4 mb-16">
+            <div className="text-center space-y-4 mb-16 animate-in fade-in slide-in-from-bottom duration-700">
               <h2 className="text-3xl font-headline font-bold text-primary">Everything you need to grow</h2>
               <p className="text-muted-foreground max-w-2xl mx-auto">
                 MarketFlow provides a unified platform to manage every aspect of your modern supermarket operations with confidence.
@@ -197,8 +183,8 @@ export default function RootLoginPage() {
                 { title: "Expense Tracking", desc: "Monitor operational costs including utilities, salaries, and logistics.", icon: TrendingUp, color: "bg-orange-50 text-orange-600" },
                 { title: "Tax Reports", desc: "Audit-ready VAT collection reports and estimated tax calculations in one click.", icon: Receipt, color: "bg-purple-50 text-purple-600" },
               ].map((feature, i) => (
-                <div key={i} className="bg-background p-8 rounded-2xl border hover:shadow-xl transition-all duration-300 group">
-                  <div className={`w-14 h-14 rounded-2xl ${feature.color} flex items-center justify-center mb-6 group-hover:scale-110 transition-transform`}>
+                <div key={i} className="bg-background p-8 rounded-2xl border hover:shadow-xl hover:border-primary/20 transition-all duration-300 group animate-in fade-in slide-in-from-bottom duration-700" style={{ animationDelay: `${i * 100}ms` }}>
+                  <div className={`w-14 h-14 rounded-2xl ${feature.color} flex items-center justify-center mb-6 group-hover:scale-110 group-hover:rotate-3 transition-transform`}>
                     <feature.icon className="h-7 w-7" />
                   </div>
                   <h3 className="text-xl font-bold mb-3">{feature.title}</h3>
@@ -210,22 +196,21 @@ export default function RootLoginPage() {
         </section>
       </main>
 
-      {/* 5. Footer */}
-      <footer className="py-12 bg-background">
+      <footer className="py-12 bg-background animate-in fade-in duration-1000">
         <div className="container mx-auto px-4">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-8">
-            <div className="space-y-2 text-center md:text-left">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-8 text-center md:text-left">
+            <div className="space-y-2">
               <div className="flex items-center justify-center md:justify-start gap-2">
                 <Store className="h-5 w-5 text-primary" />
                 <span className="text-lg font-headline font-bold text-primary">MarketFlow</span>
               </div>
-              <p className="text-sm text-muted-foreground">© 2026 Supermarket Admin System. All rights reserved.</p>
+              <p className="text-sm text-muted-foreground">© 2025 MarketFlow Supermarket Management. All rights reserved.</p>
             </div>
             
             <div className="flex items-center gap-8 text-sm font-bold text-muted-foreground uppercase tracking-widest">
-              <Link href="#" className="hover:text-primary">Support</Link>
-              <Link href="#" className="hover:text-primary">Terms</Link>
-              <Link href="#" className="hover:text-primary">Privacy</Link>
+              <Link href="#" className="hover:text-primary transition-colors">Support</Link>
+              <Link href="#" className="hover:text-primary transition-colors">Terms</Link>
+              <Link href="#" className="hover:text-primary transition-colors">Privacy</Link>
             </div>
 
             <div className="flex items-center gap-3">

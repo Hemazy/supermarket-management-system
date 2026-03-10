@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, useMemo } from "react";
@@ -83,74 +82,57 @@ export default function ProductsPage() {
   }
 
   return (
-    <div className="space-y-6 p-6 pb-20 overflow-y-auto h-full bg-muted/20">
+    <div className="space-y-6 p-6 pb-20 overflow-y-auto h-full bg-muted/20 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
+        <div className="animate-in slide-in-from-left duration-700">
           <h1 className="text-3xl font-headline font-bold text-primary">Catalog & Inventory</h1>
           <p className="text-muted-foreground font-body">Manage product lifecycle, cost structures, and automated replenishment alerts.</p>
         </div>
         <ProductDialog />
       </div>
 
-      {/* Inventory Summary Bar */}
       <div className="grid gap-4 md:grid-cols-3">
-        <Card className="bg-white">
-          <CardContent className="p-4 flex items-center gap-4">
-            <div className="p-3 bg-blue-50 text-blue-600 rounded-xl">
-              <Package className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">SKUs Tracked</p>
-              <p className="text-2xl font-bold font-headline">{inventoryStats.totalItems}</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="bg-white">
-          <CardContent className="p-4 flex items-center gap-4">
-            <div className="p-3 bg-destructive/10 text-destructive rounded-xl">
-              <AlertTriangle className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Critical Alerts</p>
-              <p className="text-2xl font-bold font-headline">{inventoryStats.lowStockItems}</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="bg-white">
-          <CardContent className="p-4 flex items-center gap-4">
-            <div className="p-3 bg-green-50 text-green-600 rounded-xl">
-              <TrendingUp className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Inventory Value (Cost)</p>
-              <p className="text-2xl font-bold font-headline">${inventoryStats.totalValue.toLocaleString()}</p>
-            </div>
-          </CardContent>
-        </Card>
+        {[
+          { icon: Package, label: 'SKUs Tracked', value: inventoryStats.totalItems.toString(), color: 'bg-blue-50 text-blue-600' },
+          { icon: AlertTriangle, label: 'Critical Alerts', value: inventoryStats.lowStockItems.toString(), color: 'bg-destructive/10 text-destructive' },
+          { icon: TrendingUp, label: 'Inventory Value (Cost)', value: `₦${inventoryStats.totalValue.toLocaleString()}`, color: 'bg-green-50 text-green-600' },
+        ].map((stat, idx) => (
+          <Card key={idx} className="bg-white hover:translate-y-[-2px] transition-transform animate-in fade-in slide-in-from-bottom duration-500" style={{ animationDelay: `${idx * 100}ms` }}>
+            <CardContent className="p-4 flex items-center gap-4">
+              <div className={`p-3 ${stat.color} rounded-xl`}>
+                <stat.icon className="h-6 w-6" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">{stat.label}</p>
+                <p className="text-2xl font-bold font-headline">{stat.value}</p>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
-      <div className="flex flex-col md:flex-row items-center justify-between gap-4 bg-card p-4 rounded-xl border shadow-sm">
+      <div className="flex flex-col md:flex-row items-center justify-between gap-4 bg-card p-4 rounded-xl border shadow-sm animate-in slide-in-from-bottom duration-700">
         <div className="relative flex-1 w-full max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input 
             placeholder="Search SKUs, names or categories..." 
-            className="pl-10 bg-muted/30 border-none"
+            className="pl-10 bg-muted/30 border-none transition-all focus:bg-white"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
         
-        <Tabs value={viewFilter} onValueChange={setViewFilter} className="w-auto">
+        <Tabs value={viewFilter} onValueChange={setViewFilter} className="w-auto animate-in fade-in duration-700">
           <TabsList className="grid w-[240px] grid-cols-2">
             <TabsTrigger value="all">All Items</TabsTrigger>
-            <TabsTrigger value="low-stock" className="data-[state=active]:bg-destructive data-[state=active]:text-white">
+            <TabsTrigger value="low-stock" className="data-[state=active]:bg-destructive data-[state=active]:text-white transition-all">
               Low Stock
             </TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
 
-      <div className="rounded-xl border bg-white overflow-hidden shadow-sm">
+      <div className="rounded-xl border bg-white overflow-hidden shadow-sm animate-in fade-in duration-1000">
         <Table>
           <TableHeader className="bg-muted/30">
             <TableRow>
@@ -170,13 +152,13 @@ export default function ProductsPage() {
                 return (
                   <TableRow key={product.id} className="hover:bg-muted/20 transition-colors group">
                     <TableCell>
-                      <div className="relative h-12 w-12 rounded-lg border overflow-hidden bg-muted group-hover:scale-105 transition-transform">
+                      <div className="relative h-12 w-12 rounded-lg border overflow-hidden bg-muted group-hover:scale-110 transition-transform duration-300">
                         <Image src={product.image} alt={product.name} fill className="object-cover" />
                       </div>
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-col">
-                        <span className="font-bold">{product.name}</span>
+                        <span className="font-bold group-hover:text-primary transition-colors">{product.name}</span>
                         <span className="text-[10px] text-muted-foreground font-mono uppercase">SKU: {product.id}</span>
                       </div>
                     </TableCell>
@@ -186,11 +168,11 @@ export default function ProductsPage() {
                     <TableCell>
                       <div className="flex flex-col gap-1">
                         <div className="flex items-center gap-1 text-sm font-bold text-primary">
-                          <DollarSign className="h-3 w-3" />
-                          {product.price.toFixed(2)} <span className="text-[10px] font-normal text-muted-foreground">Sell</span>
+                          <span className="text-[10px]">₦</span>
+                          {product.price.toLocaleString(undefined, { minimumFractionDigits: 2 })} <span className="text-[10px] font-normal text-muted-foreground ml-1 uppercase">Sell</span>
                         </div>
                         <div className="text-[10px] text-muted-foreground px-1.5 py-0.5 bg-muted/50 rounded w-fit">
-                          Cost: ${product.costPrice.toFixed(2)}
+                          Cost: ₦{product.costPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                         </div>
                       </div>
                     </TableCell>
@@ -211,23 +193,23 @@ export default function ProductsPage() {
                           <span className="text-xs font-bold uppercase">Restock</span>
                         </div>
                       ) : (
-                        <Badge variant="secondary" className="bg-green-100 text-green-700 hover:bg-green-100 border-none">Stable</Badge>
+                        <Badge variant="secondary" className="bg-green-100 text-green-700 hover:bg-green-100 border-none transition-all">Stable</Badge>
                       )}
                     </TableCell>
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all duration-300">
                         <Dialog>
                           <DialogTrigger asChild>
                             <UIButton 
                               variant="outline" 
                               size="sm" 
-                              className="h-8 gap-1 font-bold border-primary text-primary hover:bg-primary hover:text-white"
+                              className="h-8 gap-1 font-bold border-primary text-primary hover:bg-primary hover:text-white transition-all hover:scale-105"
                               onClick={() => setRestockProduct(product)}
                             >
                               <ArrowUpCircle className="h-3.5 w-3.5" /> Restock
                             </UIButton>
                           </DialogTrigger>
-                          <DialogContent>
+                          <DialogContent className="animate-in zoom-in-95 duration-300">
                             <DialogHeader>
                               <DialogTitle>Replenishment: {product.name}</DialogTitle>
                               <DialogDescription>Update inventory levels manually following a delivery.</DialogDescription>
@@ -251,13 +233,13 @@ export default function ProductsPage() {
                                   placeholder="Enter units to add..." 
                                   value={restockAmount}
                                   onChange={(e) => setRestockAmount(e.target.value)}
-                                  className="h-12 text-lg"
+                                  className="h-12 text-lg focus:ring-primary"
                                 />
                               </div>
                             </div>
                             <DialogFooter>
                               <UIButton variant="outline" onClick={() => setRestockProduct(null)}>Discard</UIButton>
-                              <UIButton onClick={handleRestock} className="bg-primary hover:bg-primary/90">Update Inventory</UIButton>
+                              <UIButton onClick={handleRestock} className="bg-primary hover:bg-primary/90 transition-all hover:scale-105">Update Inventory</UIButton>
                             </DialogFooter>
                           </DialogContent>
                         </Dialog>
@@ -265,12 +247,12 @@ export default function ProductsPage() {
                         <ProductDialog 
                           product={product} 
                           trigger={
-                            <UIButton variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted">
+                            <UIButton variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted transition-all hover:rotate-12">
                               <Edit2 className="h-4 w-4" />
                             </UIButton>
                           } 
                         />
-                        <UIButton variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10">
+                        <UIButton variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10 transition-all hover:scale-110">
                           <Trash2 className="h-4 w-4" />
                         </UIButton>
                       </div>

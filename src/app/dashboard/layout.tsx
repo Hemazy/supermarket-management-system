@@ -42,7 +42,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const router = useRouter();
 
   useEffect(() => {
-    // Note: in a real app, check auth here. 
+    // Basic redirect if not authenticated (optional for demo)
+    // if (!isAuthenticated) router.push('/login');
   }, [isAuthenticated, router]);
 
   const alertCount = useMemo(() => {
@@ -58,7 +59,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { name: 'Orders', href: '/dashboard/orders', icon: ClipboardList },
     { name: 'Expenses', href: '/dashboard/expenses', icon: Receipt },
     { name: 'Analytics', href: '/dashboard/analytics', icon: BarChart3 },
-    { name: 'Staff', href: '/dashboard/staff', icon: Users, hidden: user?.role !== 'Admin' },
+    { name: 'Staff', href: '/dashboard/staff', icon: Users }, // Always show for demo purposes
   ];
 
   return (
@@ -79,7 +80,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <SidebarGroupLabel>Management</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  {navigation.filter(item => !item.hidden).map((item) => (
+                  {navigation.map((item) => (
                     <SidebarMenuItem key={item.name}>
                       <SidebarMenuButton asChild tooltip={item.name}>
                         <Link href={item.href}>
@@ -118,7 +119,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <div className="flex items-center gap-4">
               <SidebarTrigger />
               <Separator orientation="vertical" className="h-4" />
-              <h2 className="text-sm font-medium text-muted-foreground">Admin Portal / {user?.role}</h2>
+              <h2 className="text-sm font-medium text-muted-foreground">Admin Portal / {user?.role || 'Guest'}</h2>
             </div>
             <div className="flex items-center gap-4">
               <Button variant="ghost" size="icon" className="relative">
@@ -131,11 +132,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </Button>
               <div className="flex items-center gap-2 border-l pl-4">
                 <div className="flex flex-col items-end">
-                  <span className="text-sm font-semibold">{user?.name}</span>
-                  <span className="text-xs text-muted-foreground">{user?.role}</span>
+                  <span className="text-sm font-semibold">{user?.name || 'Demo User'}</span>
+                  <span className="text-xs text-muted-foreground">{user?.role || 'Staff'}</span>
                 </div>
                 <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
-                  {user?.name?.[0]}
+                  {(user?.name || 'D')[0]}
                 </div>
               </div>
             </div>

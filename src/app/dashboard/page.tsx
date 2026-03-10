@@ -32,37 +32,38 @@ import {
   Line,
   Legend
 } from "recharts";
-import { AlertTriangle, Bell, CheckCircle2, Package, Receipt, ArrowRight, TrendingDown } from "lucide-react";
+import { AlertTriangle, Bell, CheckCircle2, Package, Receipt, ArrowRight, TrendingDown, Sparkles } from "lucide-react";
 import Link from "next/link";
 
+// Fresh charts for a "new" system feel (Empty/Flat data)
 const revenueData = [
-  { name: 'Mon', revenue: 4000, profit: 2400 },
-  { name: 'Tue', revenue: 3000, profit: 1398 },
-  { name: 'Wed', revenue: 9000, profit: 6800 },
-  { name: 'Thu', revenue: 2780, profit: 1908 },
-  { name: 'Fri', revenue: 1890, profit: 1200 },
-  { name: 'Sat', revenue: 5390, profit: 3800 },
-  { name: 'Sun', revenue: 3490, profit: 2300 },
+  { name: 'Mon', revenue: 0, profit: 0 },
+  { name: 'Tue', revenue: 0, profit: 0 },
+  { name: 'Wed', revenue: 0, profit: 0 },
+  { name: 'Thu', revenue: 0, profit: 0 },
+  { name: 'Fri', revenue: 0, profit: 0 },
+  { name: 'Sat', revenue: 0, profit: 0 },
+  { name: 'Sun', revenue: 0, profit: 0 },
 ];
 
 const salesVolumeData = [
-  { name: 'Mon', orders: 120 },
-  { name: 'Tue', orders: 98 },
-  { name: 'Wed', orders: 250 },
-  { name: 'Thu', orders: 110 },
-  { name: 'Fri', orders: 85 },
-  { name: 'Sat', orders: 210 },
-  { name: 'Sun', orders: 145 },
+  { name: 'Mon', orders: 0 },
+  { name: 'Tue', orders: 0 },
+  { name: 'Wed', orders: 0 },
+  { name: 'Thu', orders: 0 },
+  { name: 'Fri', orders: 0 },
+  { name: 'Sat', orders: 0 },
+  { name: 'Sun', orders: 0 },
 ];
 
 const dashboardMetrics: FinancialMetric[] = [
-  { label: 'Total Sales Today', value: 124500.00, change: 5.2, type: 'currency' },
-  { label: 'Revenue This Month', value: 4523189.89, change: 20.1, type: 'currency' },
-  { label: 'Expenses', value: 1223450.50, change: -19, type: 'currency' },
-  { label: 'Net Profit', value: 3299739.39, change: 12.2, type: 'currency' },
-  { label: 'Taxable Income', value: 2500000.00, change: 8.5, type: 'currency' },
-  { label: 'Low Stock Alerts', value: 12, change: -2, type: 'number' },
-  { label: 'Customer Growth', value: 145, change: 10.4, type: 'number' },
+  { label: 'Total Sales Today', value: 0, change: 0, type: 'currency' },
+  { label: 'Revenue This Month', value: 0, change: 0, type: 'currency' },
+  { label: 'Expenses', value: 0, change: 0, type: 'currency' },
+  { label: 'Net Profit', value: 0, change: 0, type: 'currency' },
+  { label: 'Taxable Income', value: 0, change: 0, type: 'currency' },
+  { label: 'Low Stock Alerts', value: 0, change: 0, type: 'number' },
+  { label: 'Customer Growth', value: 0, change: 0, type: 'number' },
 ];
 
 const CHART_COLORS = [
@@ -102,7 +103,7 @@ export default function DashboardPage() {
           { icon: Receipt, label: 'Payment Alert', msg: `${pendingExpensesCount} unpaid invoices (₦${totalPendingExpenseAmount.toLocaleString()})`, color: 'border-l-yellow-500', bg: 'bg-yellow-100', text: 'text-yellow-600', href: '/dashboard/expenses' },
           { icon: Bell, label: 'Order Queue', msg: `${pendingOrdersCount} pending customer orders`, color: 'border-l-blue-500', bg: 'bg-blue-50', text: 'text-blue-600', href: '/dashboard/orders' },
         ].map((alert, idx) => (
-          <Card key={idx} className={`bg-white border-l-4 ${alert.color} shadow-sm hover:translate-y-[-2px] transition-transform animate-in fade-in slide-in-from-bottom duration-500`} style={{ animationDelay: `${idx * 100}ms` }}>
+          <Card key={idx} className={`bg-white border-l-4 ${alert.color} shadow-sm hover:translate-y-[-4px] transition-all duration-300 animate-in fade-in slide-in-from-bottom duration-500`} style={{ animationDelay: `${idx * 100}ms` }}>
             <CardContent className="p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className={`p-2 ${alert.bg} ${alert.text} rounded-lg`}>
@@ -126,7 +127,7 @@ export default function DashboardPage() {
       <StatsGrid metrics={dashboardMetrics} />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="bg-white border-none shadow-sm animate-in zoom-in-95 duration-700">
+        <Card className="bg-white border-none shadow-sm animate-in zoom-in-95 duration-700 hover:shadow-md transition-shadow">
           <CardHeader>
             <CardTitle className="text-lg font-bold">Revenue & Profit Growth</CardTitle>
             <CardDescription>Daily financial performance for the current week.</CardDescription>
@@ -168,7 +169,7 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card className="bg-white border-none shadow-sm animate-in zoom-in-95 duration-700">
+        <Card className="bg-white border-none shadow-sm animate-in zoom-in-95 duration-700 hover:shadow-md transition-shadow">
           <CardHeader>
             <CardTitle className="text-lg font-bold">Sales Volume</CardTitle>
             <CardDescription>Number of completed orders per day.</CardDescription>
@@ -196,63 +197,52 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-7">
-        <Card className="lg:col-span-3 bg-white border-none shadow-sm animate-in slide-in-from-left duration-700">
+        <Card className="lg:col-span-3 bg-white border-none shadow-sm animate-in slide-in-from-left duration-700 hover:shadow-md transition-shadow">
           <CardHeader>
             <CardTitle className="text-lg font-bold">Inventory Distribution</CardTitle>
             <CardDescription>Stock levels across major categories.</CardDescription>
           </CardHeader>
           <CardContent className="h-[350px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={INVENTORY_DISTRIBUTION}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={80}
-                  paddingAngle={5}
-                  dataKey="value"
-                >
-                  {INVENTORY_DISTRIBUTION.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
+            {INVENTORY_DISTRIBUTION.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={INVENTORY_DISTRIBUTION}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={80}
+                    paddingAngle={5}
+                    dataKey="value"
+                  >
+                    {INVENTORY_DISTRIBUTION.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex flex-col items-center justify-center h-full text-muted-foreground opacity-50 space-y-2">
+                <Package className="h-12 w-12" />
+                <p>No inventory data yet</p>
+              </div>
+            )}
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-4 bg-white border-none shadow-sm animate-in slide-in-from-right duration-700">
+        <Card className="lg:col-span-4 bg-white border-none shadow-sm animate-in slide-in-from-right duration-700 hover:shadow-md transition-shadow">
           <CardHeader>
             <CardTitle className="text-lg font-bold">System Event Log</CardTitle>
             <CardDescription>Recent automated audit and inventory events.</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {[
-                { type: 'Critical', msg: 'Eco-Friendly Dish Soap hit critical threshold (8 left)', time: '10m ago', icon: AlertTriangle, color: 'text-destructive' },
-                { type: 'Pending', msg: 'New large-volume order ORD-1003 received', time: '45m ago', icon: Receipt, color: 'text-blue-500' },
-                { type: 'Success', msg: 'Monthly payroll for March processed', time: '2h ago', icon: CheckCircle2, color: 'text-green-500' },
-                { type: 'Warning', msg: 'Electricity bill payment is due in 2 days', time: '5h ago', icon: AlertTriangle, color: 'text-yellow-500' },
-                { type: 'Audit', msg: 'VAT collection report for Q4 generated', time: '1d ago', icon: TrendingDown, color: 'text-primary' },
-              ].map((log, i) => (
-                <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-transparent hover:border-primary/20 hover:bg-white transition-all cursor-default group">
-                  <div className="flex items-center gap-3">
-                    <div className={`p-2 rounded-full bg-white shadow-sm ${log.color} group-hover:scale-110 transition-transform`}>
-                      <log.icon className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium">{log.msg}</p>
-                      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter">{log.type} • {log.time}</p>
-                    </div>
-                  </div>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <ArrowRight className="h-3 w-3" />
-                  </Button>
-                </div>
-              ))}
+              <div className="py-12 text-center border-2 border-dashed rounded-xl bg-muted/20 opacity-60">
+                <Sparkles className="h-8 w-8 mx-auto mb-2 text-primary" />
+                <p className="text-sm font-bold text-muted-foreground">New events will appear here as the system runs.</p>
+              </div>
             </div>
           </CardContent>
         </Card>

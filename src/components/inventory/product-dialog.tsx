@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react";
@@ -35,10 +34,10 @@ export function ProductDialog({ product, trigger }: ProductDialogProps) {
   const [productData, setProductData] = useState({
     name: product?.name || "",
     category: product?.category || "Groceries",
-    price: product?.price.toString() || "",
-    costPrice: product?.costPrice.toString() || "",
-    stock: product?.stock.toString() || "",
-    minStockLevel: product?.minStockLevel.toString() || "10",
+    price: product?.price ? product.price.toString() : "",
+    costPrice: product?.costPrice ? product.costPrice.toString() : "",
+    stock: product?.stock ? product.stock.toString() : "",
+    minStockLevel: product?.minStockLevel ? product.minStockLevel.toString() : "10",
     features: "",
     description: product?.description || "",
     taglines: product?.taglines || [] as string[]
@@ -105,10 +104,10 @@ export function ProductDialog({ product, trigger }: ProductDialogProps) {
     const data = {
       name: productData.name,
       category: productData.category,
-      price: Number(productData.price),
-      costPrice: Number(productData.costPrice),
-      stock: Number(productData.stock),
-      minStockLevel: Number(productData.minStockLevel),
+      price: Number(productData.price) || 0,
+      costPrice: Number(productData.costPrice) || 0,
+      stock: Number(productData.stock) || 0,
+      minStockLevel: Number(productData.minStockLevel) || 10,
       description: productData.description,
       taglines: productData.taglines
     };
@@ -130,12 +129,12 @@ export function ProductDialog({ product, trigger }: ProductDialogProps) {
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
         {trigger || (
-          <Button className="gap-2 bg-primary hover:bg-primary/90 text-white font-bold transition-all hover:scale-105 active:scale-95">
+          <Button className="gap-2 bg-primary hover:bg-primary/90 text-white font-bold transition-all hover:scale-105 active:scale-95 shadow-lg">
             <Plus className="h-5 w-5" /> New Product SKU
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-300">
+      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-300 rounded-xl">
         <DialogHeader>
           <DialogTitle className="text-2xl font-headline font-bold text-primary">
             {product ? `Editing: ${product.name}` : "Create Catalog Entry"}
@@ -149,7 +148,7 @@ export function ProductDialog({ product, trigger }: ProductDialogProps) {
               <Input 
                 id="name" 
                 placeholder="e.g. Premium Basmati Rice" 
-                className="h-10 focus:ring-primary"
+                className="h-10 focus:ring-primary transition-all"
                 value={productData.name}
                 onChange={(e) => setProductData({...productData, name: e.target.value})}
               />
@@ -160,7 +159,7 @@ export function ProductDialog({ product, trigger }: ProductDialogProps) {
                 onValueChange={(val) => setProductData({...productData, category: val as any})}
                 defaultValue={productData.category}
               >
-                <SelectTrigger className="h-10">
+                <SelectTrigger className="h-10 transition-all">
                   <SelectValue placeholder="Select Category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -180,7 +179,7 @@ export function ProductDialog({ product, trigger }: ProductDialogProps) {
                 id="costPrice" 
                 type="number" 
                 placeholder="0.00"
-                className="h-10 focus:ring-primary"
+                className="h-10 focus:ring-primary transition-all"
                 value={productData.costPrice}
                 onChange={(e) => setProductData({...productData, costPrice: e.target.value})}
               />
@@ -191,7 +190,7 @@ export function ProductDialog({ product, trigger }: ProductDialogProps) {
                 id="price" 
                 type="number" 
                 placeholder="0.00"
-                className="h-10 focus:ring-primary"
+                className="h-10 focus:ring-primary transition-all"
                 value={productData.price}
                 onChange={(e) => setProductData({...productData, price: e.target.value})}
               />
@@ -205,7 +204,7 @@ export function ProductDialog({ product, trigger }: ProductDialogProps) {
                 id="stock" 
                 type="number" 
                 placeholder="0"
-                className="h-10 focus:ring-primary"
+                className="h-10 focus:ring-primary transition-all"
                 value={productData.stock}
                 onChange={(e) => setProductData({...productData, stock: e.target.value})}
               />
@@ -216,14 +215,14 @@ export function ProductDialog({ product, trigger }: ProductDialogProps) {
                 id="minStock" 
                 type="number" 
                 placeholder="10"
-                className="h-10 border-destructive/20 focus:ring-primary"
+                className="h-10 border-destructive/20 focus:ring-primary transition-all"
                 value={productData.minStockLevel}
                 onChange={(e) => setProductData({...productData, minStockLevel: e.target.value})}
               />
             </div>
           </div>
 
-          <div className="space-y-4 border rounded-xl p-4 bg-muted/20 animate-in fade-in duration-500">
+          <div className="space-y-4 border rounded-xl p-4 bg-muted/20 animate-in fade-in duration-500 shadow-inner">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-primary animate-pulse" />
@@ -233,11 +232,11 @@ export function ProductDialog({ product, trigger }: ProductDialogProps) {
                 type="button" 
                 variant="outline" 
                 size="sm" 
-                className="h-8 gap-1 border-primary text-primary font-bold hover:bg-primary hover:text-white transition-all hover:scale-105"
+                className="h-8 gap-1 border-primary text-primary font-bold hover:bg-primary hover:text-white transition-all hover:scale-105 active:scale-95"
                 onClick={handleAiGenerate}
                 disabled={loading}
               >
-                {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
+                {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
                 Generate Marketing Data
               </Button>
             </div>
@@ -249,7 +248,7 @@ export function ProductDialog({ product, trigger }: ProductDialogProps) {
                 placeholder="e.g. locally sourced, organic, no added sugar" 
                 value={productData.features}
                 onChange={(e) => setProductData({...productData, features: e.target.value})}
-                className="focus:ring-primary"
+                className="focus:ring-primary transition-all"
               />
             </div>
 
@@ -258,7 +257,7 @@ export function ProductDialog({ product, trigger }: ProductDialogProps) {
                 <Label className="text-xs font-bold">Generated Taglines</Label>
                 <div className="flex flex-wrap gap-2">
                   {productData.taglines.map((t, idx) => (
-                    <Badge key={idx} variant="secondary" className="bg-white border-primary/20 text-primary hover:scale-110 transition-transform">
+                    <Badge key={idx} variant="secondary" className="bg-white border-primary/20 text-primary hover:scale-110 transition-transform cursor-default">
                       <Tag className="h-3 w-3 mr-1" /> {t}
                     </Badge>
                   ))}
@@ -273,16 +272,16 @@ export function ProductDialog({ product, trigger }: ProductDialogProps) {
               id="description" 
               placeholder="Detailed marketing copy for the digital storefront..." 
               rows={4}
-              className="resize-none focus:ring-primary"
+              className="resize-none focus:ring-primary transition-all"
               value={productData.description}
               onChange={(e) => setProductData({...productData, description: e.target.value})}
             />
           </div>
         </div>
 
-        <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={() => setIsOpen(false)}>Close Without Saving</Button>
-          <Button onClick={handleSave} className="bg-primary hover:bg-primary/90 text-white font-bold transition-all hover:scale-105 active:scale-95">Commit Changes</Button>
+        <DialogFooter className="gap-2 border-t pt-4">
+          <Button variant="outline" onClick={() => setIsOpen(false)} className="active:scale-95">Close Without Saving</Button>
+          <Button onClick={handleSave} className="bg-primary hover:bg-primary/90 text-white font-bold transition-all hover:scale-105 active:scale-95 shadow-md">Commit Changes</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -37,18 +37,19 @@ import { toast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+// Reset chart data for a "new" feel
 const categorySales = [
-  { name: 'Beverages', value: 125000, color: 'hsl(var(--primary))' },
-  { name: 'Snacks', value: 89000, color: 'hsl(var(--secondary))' },
-  { name: 'Household', value: 67000, color: '#3b82f6' },
-  { name: 'Groceries', value: 154000, color: '#10b981' },
+  { name: 'Beverages', value: 0, color: 'hsl(var(--primary))' },
+  { name: 'Snacks', value: 0, color: 'hsl(var(--secondary))' },
+  { name: 'Household', value: 0, color: '#3b82f6' },
+  { name: 'Groceries', value: 0, color: '#10b981' },
 ];
 
 const vatData = [
-  { month: 'Jan', collected: 12000, liability: 4000 },
-  { month: 'Feb', collected: 15000, liability: 5000 },
-  { month: 'Mar', collected: 18000, liability: 6000 },
-  { month: 'Apr', collected: 21000, liability: 7000 },
+  { month: 'Jan', collected: 0, liability: 0 },
+  { month: 'Feb', collected: 0, liability: 0 },
+  { month: 'Mar', collected: 0, liability: 0 },
+  { month: 'Apr', collected: 0, liability: 0 },
 ];
 
 export default function AnalyticsPage() {
@@ -62,12 +63,12 @@ export default function AnalyticsPage() {
         reportType: 'monthly',
         startDate: '2025-01-01',
         endDate: '2025-01-31',
-        totalRevenue: 4523189.89,
-        totalExpenses: 1223450.50,
-        grossProfit: 3299739.39,
-        netProfit: 2800000.00,
-        costOfGoodsSold: 800000.00,
-        taxableIncome: 2500000.00
+        totalRevenue: 0,
+        totalExpenses: 0,
+        grossProfit: 0,
+        netProfit: 0,
+        costOfGoodsSold: 0,
+        taxableIncome: 0
       });
       setAiSummary(result.summary);
       toast({
@@ -100,10 +101,10 @@ export default function AnalyticsPage() {
           <p className="text-muted-foreground font-body">Tax assessment, VAT auditing, and multi-period profit reporting.</p>
         </div>
         <div className="flex gap-2 animate-in slide-in-from-right duration-700">
-          <Button variant="outline" className="gap-2 bg-white hover:scale-105 transition-transform" onClick={() => handleExport('CSV')}>
+          <Button variant="outline" className="gap-2 bg-white hover:scale-105 transition-all shadow-sm" onClick={() => handleExport('CSV')}>
             <Download className="h-4 w-4" /> Export CSV
           </Button>
-          <Button className="gap-2 font-bold hover:scale-105 transition-transform" onClick={() => handleExport('PDF')}>
+          <Button className="gap-2 font-bold hover:scale-105 transition-all shadow-md" onClick={() => handleExport('PDF')}>
             <FileText className="h-4 w-4" /> PDF Audit Report
           </Button>
         </div>
@@ -111,12 +112,12 @@ export default function AnalyticsPage() {
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         {[
-          { label: 'Gross Profit', value: '₦3,299,739.39', icon: TrendingUp, color: 'text-green-600', sub: 'Margin: 72.9%' },
-          { label: 'Net Profit', value: '₦2,076,289.89', icon: Wallet, color: 'text-primary', sub: 'After OpEx & Tax' },
-          { label: 'VAT Collected', value: '₦678,478.78', icon: Receipt, color: 'text-secondary', sub: 'Q4 Liability' },
-          { label: 'Taxable Income', value: '₦2,500,000.00', icon: Calculator, color: 'text-blue-600', sub: 'Est. Provision' },
+          { label: 'Gross Profit', value: '₦0.00', icon: TrendingUp, color: 'text-green-600', sub: 'Margin: 0%' },
+          { label: 'Net Profit', value: '₦0.00', icon: Wallet, color: 'text-primary', sub: 'After OpEx & Tax' },
+          { label: 'VAT Collected', value: '₦0.00', icon: Receipt, color: 'text-secondary', sub: 'Q1 Liability' },
+          { label: 'Taxable Income', value: '₦0.00', icon: Calculator, color: 'text-blue-600', sub: 'Est. Provision' },
         ].map((item, idx) => (
-          <Card key={idx} className="border-none shadow-sm bg-white hover:translate-y-[-4px] transition-transform animate-in fade-in slide-in-from-bottom duration-500" style={{ animationDelay: `${idx * 100}ms` }}>
+          <Card key={idx} className="border-none shadow-sm bg-white hover:translate-y-[-4px] transition-all duration-300 animate-in fade-in slide-in-from-bottom duration-500" style={{ animationDelay: `${idx * 100}ms` }}>
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-widest">{item.label}</CardTitle>
@@ -133,13 +134,13 @@ export default function AnalyticsPage() {
 
       <Tabs defaultValue="revenue" className="space-y-6">
         <TabsList className="bg-white border p-1 h-12 shadow-sm animate-in fade-in duration-700">
-          <TabsTrigger value="revenue" className="px-6 h-10 font-bold data-[state=active]:bg-primary data-[state=active]:text-white">Revenue Matrix</TabsTrigger>
-          <TabsTrigger value="tax" className="px-6 h-10 font-bold data-[state=active]:bg-primary data-[state=active]:text-white">Tax & VAT Audit</TabsTrigger>
+          <TabsTrigger value="revenue" className="px-6 h-10 font-bold data-[state=active]:bg-primary data-[state=active]:text-white transition-all">Revenue Matrix</TabsTrigger>
+          <TabsTrigger value="tax" className="px-6 h-10 font-bold data-[state=active]:bg-primary data-[state=active]:text-white transition-all">Tax & VAT Audit</TabsTrigger>
         </TabsList>
 
         <TabsContent value="revenue" className="space-y-6 m-0 animate-in slide-in-from-bottom-4 duration-500">
           <div className="grid gap-6 lg:grid-cols-7">
-            <Card className="lg:col-span-4 shadow-sm border-none bg-white">
+            <Card className="lg:col-span-4 shadow-sm border-none bg-white hover:shadow-md transition-shadow">
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
                   <CardTitle className="text-lg font-bold">Revenue Performance</CardTitle>
@@ -167,7 +168,7 @@ export default function AnalyticsPage() {
               </CardContent>
             </Card>
 
-            <Card className="lg:col-span-3 shadow-sm border-none bg-white">
+            <Card className="lg:col-span-3 shadow-sm border-none bg-white hover:shadow-md transition-shadow">
               <CardHeader>
                 <CardTitle className="text-lg font-bold">Profit Mix</CardTitle>
                 <CardDescription>Department contribution to margin.</CardDescription>
@@ -199,7 +200,7 @@ export default function AnalyticsPage() {
 
         <TabsContent value="tax" className="space-y-6 m-0 animate-in slide-in-from-bottom-4 duration-500">
           <div className="grid gap-6 lg:grid-cols-2">
-            <Card className="shadow-sm border-none bg-white">
+            <Card className="shadow-sm border-none bg-white hover:shadow-md transition-shadow">
               <CardHeader>
                 <CardTitle className="text-lg font-bold">VAT Collection Trend</CardTitle>
                 <CardDescription>Monthly VAT collected vs input tax liability.</CardDescription>
@@ -219,35 +220,35 @@ export default function AnalyticsPage() {
               </CardContent>
             </Card>
 
-            <Card className="shadow-sm border-none bg-white">
+            <Card className="shadow-sm border-none bg-white hover:shadow-md transition-shadow">
               <CardHeader>
                 <CardTitle className="text-lg font-bold">Tax Compliance Overview</CardTitle>
                 <CardDescription>Assessment of tax obligations for the current quarter.</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-6">
-                  <div className="flex justify-between items-center p-4 bg-muted/30 rounded-lg group hover:bg-primary/5 transition-colors">
+                  <div className="flex justify-between items-center p-4 bg-muted/30 rounded-lg group hover:bg-primary/5 transition-all">
                     <div className="space-y-1">
                       <p className="text-sm font-bold">Estimated Income Tax</p>
                       <p className="text-xs text-muted-foreground">Based on current net profit (25% rate)</p>
                     </div>
-                    <span className="text-xl font-bold text-primary">₦625,000.00</span>
+                    <span className="text-xl font-bold text-primary">₦0.00</span>
                   </div>
-                  <div className="flex justify-between items-center p-4 bg-muted/30 rounded-lg group hover:bg-secondary/5 transition-colors">
+                  <div className="flex justify-between items-center p-4 bg-muted/30 rounded-lg group hover:bg-secondary/5 transition-all">
                     <div className="space-y-1">
                       <p className="text-sm font-bold">VAT Net Payable</p>
                       <p className="text-xs text-muted-foreground">Collected minus Input Credits</p>
                     </div>
-                    <span className="text-xl font-bold text-secondary">₦518,478.78</span>
+                    <span className="text-xl font-bold text-secondary">₦0.00</span>
                   </div>
-                  <div className="flex justify-between items-center p-4 border-2 border-dashed border-primary/20 rounded-lg bg-primary/5 animate-pulse">
+                  <div className="flex justify-between items-center p-4 border-2 border-dashed border-primary/20 rounded-lg bg-primary/5">
                     <div className="space-y-1">
                       <p className="text-sm font-bold text-primary">Total Statutory Liability</p>
                       <p className="text-xs text-muted-foreground">Combined tax and VAT for period</p>
                     </div>
-                    <span className="text-2xl font-black text-primary">₦1,143,478.78</span>
+                    <span className="text-2xl font-black text-primary">₦0.00</span>
                   </div>
-                  <Button variant="outline" className="w-full font-bold border-primary text-primary hover:bg-primary hover:text-white transition-all">
+                  <Button variant="outline" className="w-full font-bold border-primary text-primary hover:bg-primary hover:text-white transition-all active:scale-95">
                     Download Tax Worksheet
                   </Button>
                 </div>
@@ -273,7 +274,7 @@ export default function AnalyticsPage() {
           <Button 
             onClick={generateSummary} 
             disabled={loading} 
-            className="bg-white text-primary hover:bg-white/90 font-bold shadow-lg hover:scale-105 transition-all"
+            className="bg-white text-primary hover:bg-white/90 font-bold shadow-lg hover:scale-105 transition-all active:scale-95"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
             Run Fiscal Audit

@@ -86,7 +86,7 @@ export default function ExpensesPage() {
           <p className="text-muted-foreground font-body">Track, categorize and audit operational costs to optimize margins.</p>
         </div>
         <div className="flex gap-2 animate-in slide-in-from-right duration-700">
-          <Button variant="outline" className="gap-2 bg-white hover:scale-105 transition-transform">
+          <Button variant="outline" className="gap-2 bg-white hover:scale-105 transition-all shadow-sm">
             <Download className="h-4 w-4" /> Export Report
           </Button>
           <ExpenseDialog />
@@ -94,7 +94,7 @@ export default function ExpensesPage() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        <Card className="bg-white border-none shadow-sm relative overflow-hidden animate-in zoom-in-95 duration-700">
+        <Card className="bg-white border-none shadow-sm relative overflow-hidden animate-in zoom-in-95 duration-700 hover:shadow-md transition-all">
           <CardContent className="p-6">
             <div className="flex justify-between items-start mb-4">
               <div className="space-y-1">
@@ -117,7 +117,7 @@ export default function ExpensesPage() {
           </CardContent>
         </Card>
 
-        <Card className="bg-white border-none shadow-sm hover:translate-y-[-4px] transition-transform animate-in zoom-in-95 duration-700 delay-100">
+        <Card className="bg-white border-none shadow-sm hover:translate-y-[-4px] transition-all animate-in zoom-in-95 duration-700 delay-100 hover:shadow-md">
           <CardContent className="p-6 flex items-center gap-4 h-full">
             <div className="p-4 bg-blue-50 text-blue-600 rounded-2xl group-hover:scale-110 transition-transform">
               <Wallet className="h-8 w-8" />
@@ -132,7 +132,7 @@ export default function ExpensesPage() {
           </CardContent>
         </Card>
 
-        <Card className="bg-white border-none shadow-sm hover:translate-y-[-4px] transition-transform animate-in zoom-in-95 duration-700 delay-200">
+        <Card className="bg-white border-none shadow-sm hover:translate-y-[-4px] transition-all animate-in zoom-in-95 duration-700 delay-200 hover:shadow-md">
           <CardContent className="p-6 flex items-center gap-4 h-full">
             <div className="p-4 bg-yellow-50 text-yellow-600 rounded-2xl group-hover:scale-110 transition-transform">
               <CalendarIcon className="h-8 w-8" />
@@ -161,7 +161,7 @@ export default function ExpensesPage() {
         
         <div className="flex flex-wrap gap-2 w-full lg:w-auto">
           <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-            <SelectTrigger className="w-[150px] h-10 bg-white">
+            <SelectTrigger className="w-[150px] h-10 bg-white shadow-sm">
               <SelectValue placeholder="Category" />
             </SelectTrigger>
             <SelectContent>
@@ -173,7 +173,7 @@ export default function ExpensesPage() {
           </Select>
 
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-[130px] h-10 bg-white">
+            <SelectTrigger className="w-[130px] h-10 bg-white shadow-sm">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -183,7 +183,7 @@ export default function ExpensesPage() {
             </SelectContent>
           </Select>
 
-          <Button variant="outline" size="icon" className="h-10 w-10 bg-white hover:rotate-90 transition-transform">
+          <Button variant="outline" size="icon" className="h-10 w-10 bg-white hover:rotate-90 transition-transform shadow-sm">
             <Filter className="h-4 w-4" />
           </Button>
         </div>

@@ -1,10 +1,19 @@
-
 "use client"
 
 import { useState, useEffect } from 'react';
 import { Product, OrderItem, User } from './types';
-import { useAuth, useUser } from '@/firebase';
-import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
+
+/**
+ * Mocking the user session for an open-access administrative experience.
+ * This bypasses Firebase Auth gates while keeping the UI consistent.
+ */
+const MOCK_ADMIN_USER: User = {
+  id: 'admin-root',
+  name: 'System Administrator',
+  email: 'admin@marketflow.com',
+  role: 'Admin',
+  status: 'Active'
+};
 
 export function useCart() {
   const [cartItems, setCartItems] = useState<OrderItem[]>([]);
@@ -44,29 +53,38 @@ export function useCart() {
 }
 
 export function useSession() {
-  const { user, loading } = useUser();
-  const auth = useAuth();
+  // Authentication is removed. Returning a static authenticated state.
+  const [user, setUser] = useState<User | null>(MOCK_ADMIN_USER);
+  const [loading, setLoading] = useState(false);
 
   const login = async (email: string, pass: string) => {
-    if (!auth) return;
-    return signInWithEmailAndPassword(auth, email, pass);
+    // Simply resolve to simulate successful login
+    setLoading(true);
+    return new Promise<void>((resolve) => {
+      setTimeout(() => {
+        setUser(MOCK_ADMIN_USER);
+        setLoading(false);
+        resolve();
+      }, 500);
+    });
   };
 
   const logout = async () => {
-    if (!auth) return;
-    return signOut(auth);
+    setLoading(true);
+    return new Promise<void>((resolve) => {
+      setTimeout(() => {
+        setUser(null);
+        setLoading(false);
+        resolve();
+      }, 300);
+    });
   };
 
   return { 
-    user: user ? {
-      id: user.uid,
-      name: user.displayName || 'User',
-      email: user.email || '',
-      role: 'Admin' // Roles would typically be in custom claims or Firestore
-    } : null, 
+    user, 
     login, 
     logout, 
-    isAuthenticated: !!user,
+    isAuthenticated: true, // Always true to bypass gates
     loading
   };
 }

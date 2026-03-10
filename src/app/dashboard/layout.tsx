@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useSession } from "@/lib/store";
@@ -38,18 +37,16 @@ import {
 import { MOCK_PRODUCTS, MOCK_ORDERS, MOCK_EXPENSES } from "@/lib/mock-data";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, logout, isAuthenticated } = useSession();
+  const { user, logout } = useSession();
   const router = useRouter();
 
-  useEffect(() => {
-    // Basic redirect if not authenticated (optional for demo)
-    // if (!isAuthenticated) router.push('/login');
-  }, [isAuthenticated, router]);
+  // Redirect removed to allow open access to the dashboard.
 
   const alertCount = useMemo(() => {
-    const lowStock = MOCK_PRODUCTS.filter(p => p.stock <= p.minStockLevel).length;
-    const pendingOrders = MOCK_ORDERS.filter(o => o.status === 'Pending').length;
-    const pendingExpenses = MOCK_EXPENSES.filter(e => e.status === 'Pending').length;
+    // In a production app, these would come from live counts
+    const lowStock = 5; 
+    const pendingOrders = 3;
+    const pendingExpenses = 2;
     return lowStock + pendingOrders + pendingExpenses;
   }, []);
 
@@ -59,8 +56,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { name: 'Orders', href: '/dashboard/orders', icon: ClipboardList },
     { name: 'Expenses', href: '/dashboard/expenses', icon: Receipt },
     { name: 'Analytics', href: '/dashboard/analytics', icon: BarChart3 },
-    { name: 'Staff', href: '/dashboard/staff', icon: Users }, // Always show for demo purposes
+    { name: 'Staff', href: '/dashboard/staff', icon: Users },
   ];
+
+  const handleLogout = async () => {
+    await logout();
+    router.push('/');
+  };
 
   return (
     <SidebarProvider>
@@ -105,7 +107,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton onClick={logout} className="text-destructive hover:text-destructive">
+                <SidebarMenuButton onClick={handleLogout} className="text-destructive hover:text-destructive">
                   <LogOut />
                   <span>Logout</span>
                 </SidebarMenuButton>

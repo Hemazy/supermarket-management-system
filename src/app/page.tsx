@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react";
@@ -31,23 +30,20 @@ export default function RootLoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) {
-      toast({
-        title: "Missing Credentials",
-        description: "Please enter your email and password.",
-        variant: "destructive"
-      });
-      return;
-    }
-
+    
     setIsSubmitting(true);
     try {
+      // Dummy login process
       await login(email, password);
+      toast({
+        title: "Access Granted",
+        description: "Welcome back to MarketFlow Control Center.",
+      });
       router.push('/dashboard');
     } catch (error: any) {
       toast({
         title: "Login Failed",
-        description: error.message || "Invalid credentials. Please try again.",
+        description: "An error occurred during entry.",
         variant: "destructive"
       });
     } finally {
@@ -159,10 +155,7 @@ export default function RootLoginPage() {
               </form>
               <CardFooter className="flex flex-col border-t bg-muted/30 p-4 rounded-b-xl">
                 <p className="text-sm text-center text-muted-foreground font-medium">
-                  Don't have an account?{" "}
-                  <Link href="#" className="text-primary font-bold hover:underline">
-                    Contact System Provider
-                  </Link>
+                  Authentication is bypassed for development.
                 </p>
               </CardFooter>
             </Card>

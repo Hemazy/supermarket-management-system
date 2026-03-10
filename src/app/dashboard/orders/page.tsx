@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { 
   Table, 
   TableBody, 
@@ -85,6 +85,11 @@ export default function OrdersPage() {
   const [paymentFilter, setPaymentFilter] = useState<string>("all");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const filteredOrders = useMemo(() => {
     return MOCK_ORDERS.filter(order => {
@@ -259,8 +264,10 @@ export default function OrdersPage() {
                   <TableCell className="font-mono text-[10px] text-muted-foreground group-hover:text-primary font-bold">{order.id}</TableCell>
                   <TableCell className="font-medium">{order.customerName}</TableCell>
                   <TableCell className="text-xs whitespace-nowrap">
-                    {new Date(order.createdAt).toLocaleDateString()}
-                    <span className="block text-muted-foreground opacity-50">{new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                    {mounted ? new Date(order.createdAt).toLocaleDateString() : '...'}
+                    <span className="block text-muted-foreground opacity-50">
+                      {mounted ? new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '...'}
+                    </span>
                   </TableCell>
                   <TableCell className="font-bold text-primary">
                     ${order.totalAmount.toFixed(2)}

@@ -82,7 +82,7 @@ export default function SettingsPage() {
   const { user } = useSession();
   const firestore = useFirestore();
   const settingsRef = firestore ? doc(firestore, 'settings', 'global') : null;
-  const { data: remoteSettings, loading: settingsLoading } = useDoc<any>(settingsRef);
+  const { data: remoteSettings } = useDoc<any>(settingsRef);
 
   const [localSettings, setLocalSettings] = useState<any>(DEFAULT_SETTINGS);
   const [mounted, setMounted] = useState(false);
@@ -93,7 +93,7 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (remoteSettings) {
-      setLocalSettings({ ...DEFAULT_SETTINGS, ...remoteSettings });
+      setLocalSettings((prev: any) => ({ ...prev, ...remoteSettings }));
     }
   }, [remoteSettings]);
 
@@ -116,10 +116,10 @@ export default function SettingsPage() {
   };
 
   const updateSetting = (key: string, value: any) => {
-    setLocalSettings(prev => ({ ...prev, [key]: value }));
+    setLocalSettings((prev: any) => ({ ...prev, [key]: value }));
   };
 
-  if (!mounted || settingsLoading) return null;
+  if (!mounted) return null;
 
   return (
     <div className="h-full flex flex-col bg-muted/20 animate-in fade-in duration-500">
@@ -130,7 +130,7 @@ export default function SettingsPage() {
 
       <div className="flex-1 overflow-hidden p-6">
         <Tabs defaultValue="profile" className="flex flex-col lg:flex-row gap-8 h-full">
-          <TabsList className="flex flex-col h-auto bg-transparent border-none p-0 lg:w-64 space-y-1">
+          <TabsList className="flex flex-col h-auto bg-transparent border-none p-0 lg:w-64 space-y-1 overflow-y-auto">
             {[
               { id: 'profile', label: '1. Profile Settings', icon: User },
               { id: 'business', label: '2. Business Info', icon: Store },
@@ -165,15 +165,15 @@ export default function SettingsPage() {
                   <div className="flex items-center gap-6 pb-6 border-b">
                     <div className="relative">
                       <div className="h-24 w-24 rounded-full bg-primary/10 flex items-center justify-center text-3xl font-black text-primary border-4 border-background shadow-xl">
-                        {user?.name?.[0] || 'A'}
+                        {user?.name?.[0] || localSettings.adminName?.[0] || 'A'}
                       </div>
                       <Button size="icon" variant="secondary" className="absolute -bottom-1 -right-1 rounded-full h-8 w-8 shadow-md">
                         <Camera className="h-4 w-4" />
                       </Button>
                     </div>
                     <div className="space-y-1">
-                      <h3 className="font-bold text-lg">{localSettings.adminName || user?.name}</h3>
-                      <p className="text-sm text-muted-foreground">{localSettings.adminEmail || user?.email}</p>
+                      <h3 className="font-bold text-lg">{localSettings.adminName}</h3>
+                      <p className="text-sm text-muted-foreground">{localSettings.adminEmail}</p>
                       <Badge className="bg-primary/5 text-primary border-primary/10">Active Session</Badge>
                     </div>
                   </div>
@@ -218,20 +218,6 @@ export default function SettingsPage() {
                       <div className="space-y-2">
                         <Label>Confirm Password</Label>
                         <Input type="password" placeholder="Confirm new password" />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pt-4">
-                    <h3 className="font-bold flex items-center gap-2 text-muted-foreground mb-4"><History className="h-4 w-4" /> Login History</h3>
-                    <div className="text-xs space-y-2 p-3 bg-muted/30 rounded-lg">
-                      <div className="flex justify-between">
-                        <span>Lagos, Nigeria • Current Session</span>
-                        <span className="text-muted-foreground">Just now</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Lagos, Nigeria • Chrome / Windows</span>
-                        <span className="text-muted-foreground">2 hours ago</span>
                       </div>
                     </div>
                   </div>
@@ -346,20 +332,6 @@ export default function SettingsPage() {
                       onCheckedChange={(val) => updateSetting('autoTax', val)}
                     />
                   </div>
-                  <Separator />
-                  <div className="space-y-4">
-                    <Label className="text-xs font-bold uppercase">Export Format for Tax Audits</Label>
-                    <div className="flex gap-4">
-                      <div className="flex items-center space-x-2">
-                        <Checkbox id="csv" defaultChecked />
-                        <label htmlFor="csv" className="text-sm">CSV Spreadsheet</label>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <Checkbox id="pdf" defaultChecked />
-                        <label htmlFor="pdf" className="text-sm">PDF Official Report</label>
-                      </div>
-                    </div>
-                  </div>
                 </CardContent>
                 <CardFooter className="bg-muted/30 border-t p-4">
                   <Button className="ml-auto gap-2" onClick={() => handleSave('Tax')}>
@@ -410,10 +382,6 @@ export default function SettingsPage() {
                       </Select>
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label>Default Expense Categories (CSV)</Label>
-                    <Input defaultValue="Salaries, Utilities, Delivery, Marketing, Others" />
-                  </div>
                 </CardContent>
                 <CardFooter className="bg-muted/30 border-t p-4">
                   <Button className="ml-auto gap-2" onClick={() => handleSave('Financial')}>
@@ -449,10 +417,6 @@ export default function SettingsPage() {
                       />
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label>Default Product Categories (CSV)</Label>
-                    <Input defaultValue="Groceries, Beverages, Snacks, Household items, Electronics" />
-                  </div>
                 </CardContent>
                 <CardFooter className="bg-muted/30 border-t p-4">
                   <Button className="ml-auto gap-2" onClick={() => handleSave('Inventory')}>
@@ -487,27 +451,14 @@ export default function SettingsPage() {
                       </Select>
                     </div>
                   </div>
-
+                  <Separator />
                   <div className="space-y-4">
                     <Label className="text-xs font-bold uppercase">Accepted Payment Methods</Label>
                     <div className="flex flex-wrap gap-6">
                       {['Cash', 'Card', 'Bank Transfer', 'Mobile Wallet'].map((method) => (
                         <div key={method} className="flex items-center space-x-2">
-                          <Checkbox id={method} defaultChecked={localSettings.paymentMethods?.includes(method)} />
+                          <Checkbox id={method} checked={localSettings.paymentMethods?.includes(method)} />
                           <label htmlFor={method} className="text-sm">{method}</label>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <Separator />
-
-                  <div className="space-y-4">
-                    <Label className="text-xs font-bold uppercase flex items-center gap-2"><LayoutTemplate className="h-4 w-4" /> Receipt Template</Label>
-                    <div className="grid grid-cols-3 gap-4">
-                      {['Classic', 'Modern', 'Thermal'].map(t => (
-                        <div key={t} className={`p-4 border rounded-xl text-center cursor-pointer transition-all ${t === 'Thermal' ? 'border-primary ring-2 ring-primary/20 bg-primary/5' : 'hover:bg-muted'}`}>
-                          <p className="font-bold text-xs">{t}</p>
                         </div>
                       ))}
                     </div>
@@ -645,14 +596,6 @@ export default function SettingsPage() {
                         <Moon className="h-4 w-4" />
                       </Button>
                     </div>
-                  </div>
-
-                  <Separator />
-
-                  <div className="p-4 bg-primary/5 border rounded-lg">
-                    <h3 className="text-sm font-bold text-primary mb-2 flex items-center gap-2"><Save className="h-4 w-4" /> Backup Settings</h3>
-                    <p className="text-xs text-muted-foreground mb-4">MarketFlow automatically backs up your Firestore data every 24 hours.</p>
-                    <Button size="sm" variant="outline" className="text-[10px] font-bold uppercase tracking-widest">Trigger Manual Backup</Button>
                   </div>
                 </CardContent>
                 <CardFooter className="bg-muted/30 border-t p-4">

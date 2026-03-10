@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useMemo } from "react";
@@ -11,11 +12,9 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/badge";
 import { Button as UIButton } from "@/components/ui/button";
-import { Edit2, Trash2, Search, PlusCircle, AlertTriangle, ArrowUpCircle, Loader2, Package, TrendingUp, DollarSign, Filter } from "lucide-react";
+import { Edit2, Trash2, Search, AlertTriangle, ArrowUpCircle, Loader2, Package, TrendingUp } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { MOCK_PRODUCTS } from "@/lib/mock-data";
 import { Product } from "@/lib/types";
 import Image from "next/image";
 import { 
@@ -31,20 +30,22 @@ import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useCollection, useFirestore } from "@/firebase";
+import { collection, doc, updateDoc, deleteDoc } from "firebase/firestore";
 
 export default function ProductsPage() {
-  const [mounted, setMounted] = useState(false);
+  const firestore = useFirestore();
+  const productsQuery = useMemo(() => firestore ? collection(firestore, 'products') : null, [firestore]);
+  const { data: products, loading: productsLoading } = useCollection<Product>(productsQuery);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [viewFilter, setViewFilter] = useState("all");
   const [restockProduct, setRestockProduct] = useState<Product | null>(null);
   const [restockAmount, setRestockAmount] = useState("");
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
   const filteredProducts = useMemo(() => {
-    return MOCK_PRODUCTS.filter(p => {
+    if (!products) return [];
+    return products.filter(p => {
       const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                             p.category.toLowerCase().includes(searchQuery.toLowerCase());
       
@@ -53,17 +54,23 @@ export default function ProductsPage() {
       }
       return matchesSearch;
     });
-  }, [searchQuery, viewFilter]);
+  }, [searchQuery, viewFilter, products]);
 
   const inventoryStats = useMemo(() => {
-    const totalItems = MOCK_PRODUCTS.length;
-    const lowStockItems = MOCK_PRODUCTS.filter(p => p.stock <= p.minStockLevel).length;
-    const totalValue = MOCK_PRODUCTS.reduce((acc, p) => acc + (p.stock * p.costPrice), 0);
+    if (!products) return { totalItems: 0, lowStockItems: 0, totalValue: 0 };
+    const totalItems = products.length;
+    const lowStockItems = products.filter(p => p.stock <= p.minStockLevel).length;
+    const totalValue = products.reduce((acc, p) => acc + (p.stock * p.costPrice), 0);
     return { totalItems, lowStockItems, totalValue };
-  }, []);
+  }, [products]);
 
-  const handleRestock = () => {
-    if (!restockProduct || !restockAmount) return;
+  const handleRestock = async () => {
+    if (!restockProduct || !restockAmount || !firestore) return;
+    
+    const productRef = doc(firestore, 'products', restockProduct.id);
+    const newStock = restockProduct.stock + Number(restockAmount);
+    
+    updateDoc(productRef, { stock: newStock });
     
     toast({
       title: "Inventory Restocked",
@@ -73,7 +80,16 @@ export default function ProductsPage() {
     setRestockAmount("");
   };
 
-  if (!mounted) {
+  const handleDelete = async (id: string) => {
+    if (!firestore) return;
+    deleteDoc(doc(firestore, 'products', id));
+    toast({
+      title: "Product Deleted",
+      description: "Item has been removed from the catalog."
+    });
+  };
+
+  if (productsLoading) {
     return (
       <div className="flex h-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -153,7 +169,13 @@ export default function ProductsPage() {
                   <TableRow key={product.id} className="hover:bg-muted/20 transition-colors group">
                     <TableCell>
                       <div className="relative h-12 w-12 rounded-lg border overflow-hidden bg-muted group-hover:scale-110 transition-transform duration-300">
-                        <Image src={product.image} alt={product.name} fill className="object-cover" />
+                        {product.image ? (
+                          <Image src={product.image} alt={product.name} fill className="object-cover" />
+                        ) : (
+                          <div className="h-full w-full flex items-center justify-center bg-muted">
+                            <Package className="h-4 w-4 text-muted-foreground" />
+                          </div>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -252,7 +274,7 @@ export default function ProductsPage() {
                             </UIButton>
                           } 
                         />
-                        <UIButton variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10 transition-all hover:scale-110">
+                        <UIButton variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10 transition-all hover:scale-110" onClick={() => handleDelete(product.id)}>
                           <Trash2 className="h-4 w-4" />
                         </UIButton>
                       </div>

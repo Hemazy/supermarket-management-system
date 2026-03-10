@@ -1,0 +1,99 @@
+
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A product available in the supermarket catalog.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string", "enum": ["Beverages", "Snacks", "Household items", "Groceries"] },
+        "price": { "type": "number" },
+        "costPrice": { "type": "number" },
+        "stock": { "type": "number" },
+        "minStockLevel": { "type": "number" },
+        "image": { "type": "string" },
+        "description": { "type": "string" },
+        "taglines": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["name", "category", "price", "costPrice", "stock", "minStockLevel"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A customer transaction record.",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string" },
+        "customerId": { "type": "string" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "productId": { "type": "string" },
+              "name": { "type": "string" },
+              "quantity": { "type": "number" },
+              "price": { "type": "number" }
+            }
+          }
+        },
+        "subtotal": { "type": "number" },
+        "vat": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["Pending", "Processing", "Delivered", "Cancelled", "Completed"] },
+        "paymentMethod": { "type": "string", "enum": ["Cash", "Card", "Transfer"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerName", "items", "totalAmount", "status", "createdAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "An operational cost record.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "amount": { "type": "number" },
+        "category": { "type": "string", "enum": ["Salaries", "Utilities", "Delivery", "Packaging", "Maintenance", "Marketing", "Others"] },
+        "date": { "type": "string", "format": "date" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["Paid", "Pending"] }
+      },
+      "required": ["title", "amount", "category", "date", "status"]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "A staff member account.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["Admin", "Manager", "Cashier", "Staff"] },
+        "status": { "type": "string", "enum": ["Active", "Inactive"] },
+        "joinedDate": { "type": "string", "format": "date" },
+        "lastActive": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "role", "status"]
+    }
+  },
+  "auth": {
+    "providers": ["password"]
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": "#/backend/entities/Product",
+      "description": "Global catalog of supermarket products."
+    },
+    "/orders/{orderId}": {
+      "schema": "#/backend/entities/Order",
+      "description": "History of all customer orders."
+    },
+    "/expenses/{expenseId}": {
+      "schema": "#/backend/entities/Expense",
+      "description": "Tracking of operational expenses."
+    },
+    "/staff/{staffId}": {
+      "schema": "#/backend/entities/StaffMember",
+      "description": "Staff account records."
+    }
+  }
+}

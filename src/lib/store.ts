@@ -1,8 +1,10 @@
+
 "use client"
 
 import { useState, useEffect } from 'react';
 import { Product, OrderItem, User } from './types';
-import { MOCK_USER } from './mock-data';
+import { useAuth, useUser } from '@/firebase';
+import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 
 export function useCart() {
   const [cartItems, setCartItems] = useState<OrderItem[]>([]);
@@ -42,23 +44,29 @@ export function useCart() {
 }
 
 export function useSession() {
-  const [user, setUser] = useState<User | null>(null);
+  const { user, loading } = useUser();
+  const auth = useAuth();
 
-  useEffect(() => {
-    const saved = localStorage.getItem('marketflow_user');
-    if (saved) setUser(JSON.parse(saved));
-  }, []);
-
-  const login = (role: User['role']) => {
-    const newUser = { ...MOCK_USER, role };
-    setUser(newUser);
-    localStorage.setItem('marketflow_user', JSON.stringify(newUser));
+  const login = async (email: string, pass: string) => {
+    if (!auth) return;
+    return signInWithEmailAndPassword(auth, email, pass);
   };
 
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem('marketflow_user');
+  const logout = async () => {
+    if (!auth) return;
+    return signOut(auth);
   };
 
-  return { user, login, logout, isAuthenticated: !!user };
+  return { 
+    user: user ? {
+      id: user.uid,
+      name: user.displayName || 'User',
+      email: user.email || '',
+      role: 'Admin' // Roles would typically be in custom claims or Firestore
+    } : null, 
+    login, 
+    logout, 
+    isAuthenticated: !!user,
+    loading
+  };
 }

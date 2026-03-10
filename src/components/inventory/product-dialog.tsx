@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react";
@@ -14,11 +15,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sparkles, Loader2, Plus, Edit2, Tag } from "lucide-react";
+import { Sparkles, Loader2, Plus, Tag } from "lucide-react";
 import { generateProductDescription } from "@/ai/flows/ai-product-description-generation";
 import { toast } from "@/hooks/use-toast";
 import { Product } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
+import { useFirestore } from "@/firebase";
+import { collection, addDoc, doc, setDoc } from "firebase/firestore";
 
 interface ProductDialogProps {
   product?: Product;
@@ -26,6 +29,7 @@ interface ProductDialogProps {
 }
 
 export function ProductDialog({ product, trigger }: ProductDialogProps) {
+  const firestore = useFirestore();
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [productData, setProductData] = useState({
@@ -95,7 +99,26 @@ export function ProductDialog({ product, trigger }: ProductDialogProps) {
     }
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (!firestore) return;
+    
+    const data = {
+      name: productData.name,
+      category: productData.category,
+      price: Number(productData.price),
+      costPrice: Number(productData.costPrice),
+      stock: Number(productData.stock),
+      minStockLevel: Number(productData.minStockLevel),
+      description: productData.description,
+      taglines: productData.taglines
+    };
+
+    if (product) {
+      setDoc(doc(firestore, 'products', product.id), data, { merge: true });
+    } else {
+      addDoc(collection(firestore, 'products'), data);
+    }
+
     toast({
       title: product ? "Product Updated" : "Item Added to Catalog",
       description: `${productData.name} has been synchronized with the inventory system.`,

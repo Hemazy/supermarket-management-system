@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react";
@@ -9,28 +10,49 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { 
   Store, 
-  ShieldCheck, 
-  Users, 
-  ShoppingBag, 
-  BarChart3, 
   Package, 
   Receipt, 
-  TrendingUp,
+  BarChart3, 
   CheckCircle2,
   HelpCircle,
-  ArrowRight
+  ArrowRight,
+  TrendingUp,
+  Loader2
 } from "lucide-react";
 import Link from "next/link";
+import { toast } from "@/hooks/use-toast";
 
 export default function RootLoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { login } = useSession();
   const router = useRouter();
 
-  const handleLogin = (role: 'Admin' | 'Staff' | 'Customer') => {
-    login(role);
-    router.push(role === 'Customer' ? '/' : '/dashboard');
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !password) {
+      toast({
+        title: "Missing Credentials",
+        description: "Please enter your email and password.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await login(email, password);
+      router.push('/dashboard');
+    } catch (error: any) {
+      toast({
+        title: "Login Failed",
+        description: error.message || "Invalid credentials. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -96,65 +118,45 @@ export default function RootLoginPage() {
                   Enter your credentials to access the management portal.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="email">Email address</Label>
-                    <Input 
-                      id="email" 
-                      type="email" 
-                      placeholder="admin@marketflow.com"
-                      className="h-12 border-muted-foreground/20 focus:ring-primary transition-all"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <Label htmlFor="password">Password</Label>
-                      <Link href="#" className="text-xs font-bold text-primary hover:underline">
-                        Forgot password?
-                      </Link>
+              <form onSubmit={handleLogin}>
+                <CardContent className="space-y-6">
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="email">Email address</Label>
+                      <Input 
+                        id="email" 
+                        type="email" 
+                        placeholder="admin@marketflow.com"
+                        className="h-12 border-muted-foreground/20 focus:ring-primary transition-all"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                      />
                     </div>
-                    <Input 
-                      id="password" 
-                      type="password"
-                      placeholder="••••••••"
-                      className="h-12 border-muted-foreground/20 focus:ring-primary transition-all"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                    />
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="password">Password</Label>
+                        <Link href="#" className="text-xs font-bold text-primary hover:underline">
+                          Forgot password?
+                        </Link>
+                      </div>
+                      <Input 
+                        id="password" 
+                        type="password"
+                        placeholder="••••••••"
+                        className="h-12 border-muted-foreground/20 focus:ring-primary transition-all"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                      />
+                    </div>
                   </div>
-                </div>
 
-                <Button className="w-full h-12 text-lg font-bold shadow-lg hover:scale-[1.02] active:scale-[0.98] transition-all" onClick={() => handleLogin('Admin')}>
-                  Login to Dashboard <ArrowRight className="ml-2 h-5 w-5 animate-pulse" />
-                </Button>
-
-                <div className="relative">
-                  <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t border-muted/50"></span>
-                  </div>
-                  <div className="relative flex justify-center text-[10px] uppercase font-bold tracking-widest">
-                    <span className="bg-card px-2 text-muted-foreground">Demo Role Shortcuts</span>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-3">
-                  <Button variant="outline" size="sm" onClick={() => handleLogin('Admin')} className="flex-col h-20 gap-2 border-primary/20 hover:bg-primary hover:text-white hover:scale-105 transition-all">
-                    <ShieldCheck className="h-5 w-5" />
-                    <span className="text-[10px] font-bold uppercase tracking-tighter">Admin</span>
+                  <Button type="submit" className="w-full h-12 text-lg font-bold shadow-lg hover:scale-[1.02] active:scale-[0.98] transition-all" disabled={isSubmitting}>
+                    {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Login to Dashboard <ArrowRight className="ml-2 h-5 w-5" /></>}
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => handleLogin('Staff')} className="flex-col h-20 gap-2 border-secondary/20 hover:bg-secondary hover:text-white hover:scale-105 transition-all">
-                    <Users className="h-5 w-5" />
-                    <span className="text-[10px] font-bold uppercase tracking-tighter">Staff</span>
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={() => handleLogin('Customer')} className="flex-col h-20 gap-2 hover:bg-muted/5 hover:scale-105 transition-all">
-                    <ShoppingBag className="h-5 w-5" />
-                    <span className="text-[10px] font-bold uppercase tracking-tighter">Customer</span>
-                  </Button>
-                </div>
-              </CardContent>
+                </CardContent>
+              </form>
               <CardFooter className="flex flex-col border-t bg-muted/30 p-4 rounded-b-xl">
                 <p className="text-sm text-center text-muted-foreground font-medium">
                   Don't have an account?{" "}

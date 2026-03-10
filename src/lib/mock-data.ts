@@ -1,4 +1,4 @@
-import { Product, Order, User } from './types';
+import { Product, Order, User, Expense, ExpenseCategory } from './types';
 import { PlaceHolderImages } from './placeholder-images';
 
 export const MOCK_PRODUCTS: Product[] = [
@@ -136,4 +136,47 @@ export const INVENTORY_DISTRIBUTION = [
   { name: 'Snacks', value: 300 },
   { name: 'Household', value: 200 },
   { name: 'Groceries', value: 500 },
+];
+
+export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
+  'Salaries', 'Utilities', 'Delivery', 'Packaging', 'Maintenance', 'Marketing', 'Others'
+];
+
+export const MOCK_EXPENSES: Expense[] = [
+  {
+    id: 'EXP-001',
+    title: 'Staff Salaries - March',
+    amount: 8500.00,
+    category: 'Salaries',
+    date: '2024-03-25',
+    status: 'Paid',
+    description: 'Monthly payroll for 5 staff members.'
+  },
+  {
+    id: 'EXP-002',
+    title: 'Electricity Bill',
+    amount: 1200.50,
+    category: 'Utilities',
+    date: '2024-03-20',
+    status: 'Paid',
+    description: 'Main supermarket floor and warehouse cooling.'
+  },
+  {
+    id: 'EXP-003',
+    title: 'Biodegradable Bags',
+    amount: 450.00,
+    category: 'Packaging',
+    date: '2024-03-18',
+    status: 'Paid',
+    description: 'Bulk order for eco-friendly carry bags.'
+  },
+  {
+    id: 'EXP-004',
+    title: 'Logistics Partner Fee',
+    amount: 800.00,
+    category: 'Delivery',
+    date: '2024-03-28',
+    status: 'Pending',
+    description: 'Weekly home delivery service charges.'
+  }
 ];

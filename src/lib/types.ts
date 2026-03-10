@@ -49,3 +49,15 @@ export interface FinancialMetric {
   change: number;
   type: 'currency' | 'number' | 'percentage';
 }
+
+export type ExpenseCategory = 'Salaries' | 'Utilities' | 'Delivery' | 'Packaging' | 'Maintenance' | 'Marketing' | 'Others';
+
+export interface Expense {
+  id: string;
+  title: string;
+  amount: number;
+  category: ExpenseCategory;
+  date: string;
+  description?: string;
+  status: 'Paid' | 'Pending';
+}

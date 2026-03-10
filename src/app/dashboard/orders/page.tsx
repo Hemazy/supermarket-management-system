@@ -369,7 +369,7 @@ export default function OrdersPage() {
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => updateStatus(order.id, 'Processing')} className="font-bold">
                             <TrendingUp className="h-4 w-4 mr-2 text-blue-600" /> Set Processing
-                          </SelectItem>
+                          </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => updateStatus(order.id, 'Cancelled')} className="text-destructive font-bold">
                             <XCircle className="h-4 w-4 mr-2" /> Cancel Record
                           </DropdownMenuItem>

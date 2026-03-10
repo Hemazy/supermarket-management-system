@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ProductDialog } from "@/components/inventory/product-dialog";
 import { 
   Table, 
@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Edit2, Trash2, Search, PlusCircle, AlertTriangle, ArrowUpCircle } from "lucide-react";
+import { Edit2, Trash2, Search, PlusCircle, AlertTriangle, ArrowUpCircle, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { MOCK_PRODUCTS } from "@/lib/mock-data";
 import { Product } from "@/lib/types";
@@ -30,9 +30,14 @@ import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
 
 export default function ProductsPage() {
+  const [mounted, setMounted] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [restockProduct, setRestockProduct] = useState<Product | null>(null);
   const [restockAmount, setRestockAmount] = useState("");
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const filteredProducts = MOCK_PRODUCTS.filter(p => 
     p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -49,6 +54,14 @@ export default function ProductsPage() {
     setRestockProduct(null);
     setRestockAmount("");
   };
+
+  if (!mounted) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8 p-6 pb-20 overflow-y-auto h-full">

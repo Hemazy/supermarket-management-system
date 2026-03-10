@@ -1,10 +1,11 @@
 'use client';
 
 export const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "dummy-key",
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  apiKey: "AIzaSyCatjLkjTj_ahBCJv0erYaK-xC9f3E0yts",
+  authDomain: "marketflow-54f31.firebaseapp.com",
+  projectId: "marketflow-54f31",
+  storageBucket: "marketflow-54f31.firebasestorage.app",
+  messagingSenderId: "877969622264",
+  appId: "1:877969622264:web:081eff8d912561d493670d",
+  measurementId: "G-L1EE4JQ9MT"
 };

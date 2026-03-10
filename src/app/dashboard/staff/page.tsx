@@ -23,10 +23,10 @@ import {
   Trash2,
   Key,
   ShieldAlert,
-  CalendarDays
+  CalendarDays,
+  Loader2
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { MOCK_STAFF } from "@/lib/mock-data";
 import { User, UserRole } from "@/lib/types";
 import { 
   DropdownMenu,
@@ -38,6 +38,8 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { useCollection, useFirestore } from "@/firebase";
+import { collection, doc, deleteDoc } from "firebase/firestore";
 
 const getRoleColor = (role: UserRole) => {
   switch (role) {
@@ -49,30 +51,63 @@ const getRoleColor = (role: UserRole) => {
 };
 
 export default function StaffPage() {
-  const [mounted, setMounted] = useState(false);
+  const firestore = useFirestore();
+  const staffQuery = useMemo(() => firestore ? collection(firestore, 'staff') : null, [firestore]);
+  const { data: staff, loading } = useCollection<User>(staffQuery);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
   const filteredStaff = useMemo(() => {
-    return MOCK_STAFF.filter(staff => {
-      const matchesSearch = staff.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                            staff.email.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesRole = roleFilter === "all" || staff.role === roleFilter;
+    if (!staff) return [];
+    return staff.filter(s => {
+      const matchesSearch = s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            s.email.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesRole = roleFilter === "all" || s.role === roleFilter;
       return matchesSearch && matchesRole;
     });
-  }, [searchQuery, roleFilter]);
+  }, [searchQuery, roleFilter, staff]);
 
-  if (!mounted) return null;
+  const stats = useMemo(() => {
+    if (!staff) return { active: 0, managers: 0, cashiers: 0, inactive: 0 };
+    return {
+      active: staff.filter(s => s.status === 'Active').length,
+      managers: staff.filter(s => s.role === 'Manager').length,
+      cashiers: staff.filter(s => s.role === 'Cashier').length,
+      inactive: staff.filter(s => s.status === 'Inactive').length,
+    };
+  }, [staff]);
+
+  const handleDelete = async (id: string) => {
+    if (!firestore) return;
+    try {
+      await deleteDoc(doc(firestore, 'staff', id));
+      toast({
+        title: "Account Terminated",
+        description: "Staff record has been removed from the system.",
+      });
+    } catch (e) {
+      toast({
+        title: "Deletion Failed",
+        description: "Could not remove staff record.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-6 p-6 pb-24 overflow-y-auto h-full bg-muted/20">
+    <div className="space-y-6 p-6 pb-24 overflow-y-auto h-full bg-muted/20 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-headline font-bold text-primary">User Management</h1>
+          <h1 className="text-3xl font-headline font-bold text-primary">Personnel Control</h1>
           <p className="text-muted-foreground font-body">Provision accounts, manage permissions, and track staff availability.</p>
         </div>
         <StaffDialog />
@@ -80,12 +115,12 @@ export default function StaffPage() {
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         {[
-          { label: 'Active Personnel', value: MOCK_STAFF.filter(s => s.status === 'Active').length, icon: Users, color: 'text-green-600' },
-          { label: 'Managers', value: MOCK_STAFF.filter(s => s.role === 'Manager').length, icon: ShieldCheck, color: 'text-primary' },
-          { label: 'Cashier Force', value: MOCK_STAFF.filter(s => s.role === 'Cashier').length, icon: Key, color: 'text-secondary' },
-          { label: 'Inactive Accounts', value: MOCK_STAFF.filter(s => s.status === 'Inactive').length, icon: ShieldAlert, color: 'text-destructive' },
+          { label: 'Active Personnel', value: stats.active, icon: Users, color: 'text-green-600' },
+          { label: 'Managers', value: stats.managers, icon: ShieldCheck, color: 'text-primary' },
+          { label: 'Cashier Force', value: stats.cashiers, icon: Key, color: 'text-secondary' },
+          { label: 'Inactive Accounts', value: stats.inactive, icon: ShieldAlert, color: 'text-destructive' },
         ].map((item, idx) => (
-          <Card key={idx} className="bg-white border-none shadow-sm">
+          <Card key={idx} className="bg-white border-none shadow-sm hover:translate-y-[-2px] transition-transform duration-300">
             <CardContent className="p-6">
               <div className="flex items-center justify-between mb-2">
                 <item.icon className={`h-5 w-5 ${item.color}`} />
@@ -103,7 +138,7 @@ export default function StaffPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input 
             placeholder="Search by name, email, or department..." 
-            className="pl-10 bg-muted/30 border-none h-10"
+            className="pl-10 bg-muted/30 border-none h-10 transition-all focus:bg-white"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -113,7 +148,7 @@ export default function StaffPage() {
           <Button 
             variant={roleFilter === 'all' ? 'default' : 'outline'} 
             size="sm" 
-            className="font-bold"
+            className="font-bold transition-all"
             onClick={() => setRoleFilter('all')}
           >
             All
@@ -123,15 +158,12 @@ export default function StaffPage() {
               key={role}
               variant={roleFilter === role ? 'default' : 'outline'} 
               size="sm" 
-              className="font-bold"
+              className="font-bold transition-all"
               onClick={() => setRoleFilter(role)}
             >
               {role}
             </Button>
           ))}
-          <Button variant="ghost" size="icon" className="h-10 w-10">
-            <Filter className="h-4 w-4" />
-          </Button>
         </div>
       </div>
 
@@ -142,53 +174,46 @@ export default function StaffPage() {
               <TableHead className="font-bold text-[11px] uppercase tracking-wider">Employee</TableHead>
               <TableHead className="font-bold text-[11px] uppercase tracking-wider">Access Level</TableHead>
               <TableHead className="font-bold text-[11px] uppercase tracking-wider">Joined Date</TableHead>
-              <TableHead className="font-bold text-[11px] uppercase tracking-wider">Last Activity</TableHead>
               <TableHead className="font-bold text-[11px] uppercase tracking-wider">Status</TableHead>
               <TableHead className="text-right font-bold text-[11px] uppercase tracking-wider">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filteredStaff.length > 0 ? (
-              filteredStaff.map((staff) => (
-                <TableRow key={staff.id} className="hover:bg-muted/10 transition-colors group">
+              filteredStaff.map((s) => (
+                <TableRow key={s.id} className="hover:bg-muted/10 transition-colors group">
                   <TableCell>
                     <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center text-lg font-black text-primary/40 border">
-                        {staff.name[0]}
+                      <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-lg font-black text-primary border border-primary/20">
+                        {s.name[0]}
                       </div>
                       <div className="flex flex-col">
-                        <span className="font-bold text-foreground">{staff.name}</span>
-                        <span className="text-[10px] text-muted-foreground lowercase">{staff.email}</span>
+                        <span className="font-bold text-foreground group-hover:text-primary transition-colors">{s.name}</span>
+                        <span className="text-[10px] text-muted-foreground lowercase">{s.email}</span>
                       </div>
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline" className={`font-bold text-[10px] uppercase px-2 py-0.5 ${getRoleColor(staff.role)}`}>
-                      {staff.role}
+                    <Badge variant="outline" className={`font-bold text-[10px] uppercase px-2 py-0.5 ${getRoleColor(s.role)}`}>
+                      {s.role}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-xs font-medium">
                     <div className="flex items-center gap-1.5 text-muted-foreground">
                       <CalendarDays className="h-3 w-3" />
-                      {staff.joinedDate ? format(new Date(staff.joinedDate), "MMM dd, yyyy") : 'N/A'}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1.5 text-xs font-medium">
-                      <Clock className="h-3 w-3 text-muted-foreground" />
-                      {staff.lastActive ? format(new Date(staff.lastActive), "hh:mm a") : 'Never'}
+                      {s.joinedDate ? format(new Date(s.joinedDate), "MMM dd, yyyy") : 'N/A'}
                     </div>
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      <div className={`h-2 w-2 rounded-full ${staff.status === 'Active' ? 'bg-green-500' : 'bg-destructive'}`} />
-                      <span className="text-[10px] font-bold uppercase tracking-tighter">{staff.status}</span>
+                      <div className={`h-2 w-2 rounded-full ${s.status === 'Active' ? 'bg-green-500 animate-pulse' : 'bg-destructive'}`} />
+                      <span className="text-[10px] font-bold uppercase tracking-tighter">{s.status}</span>
                     </div>
                   </TableCell>
                   <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
+                    <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <StaffDialog 
-                        staff={staff} 
+                        staff={s} 
                         trigger={
                           <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted">
                             <Edit2 className="h-4 w-4" />
@@ -201,16 +226,13 @@ export default function StaffPage() {
                             <MoreVertical className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-48">
-                          <DropdownMenuItem onClick={() => toast({ title: "Permissions Updated", description: "Audit logs will reflect this change." })}>
+                        <DropdownMenuContent align="end" className="w-48 animate-in zoom-in-95 duration-200">
+                          <DropdownMenuItem onClick={() => toast({ title: "Audit Log Triggered", description: "Password reset sequence initiated." })}>
                             <Key className="h-4 w-4 mr-2" /> Reset Password
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => toast({ title: "Session Terminated", description: "User has been forced to logout." })}>
-                            <Clock className="h-4 w-4 mr-2" /> Force Logout
-                          </DropdownMenuItem>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem className="text-destructive font-bold">
-                            <Trash2 className="h-4 w-4 mr-2" /> Deactivate Account
+                          <DropdownMenuItem className="text-destructive font-bold" onClick={() => handleDelete(s.id)}>
+                            <Trash2 className="h-4 w-4 mr-2" /> Delete Account
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -220,8 +242,8 @@ export default function StaffPage() {
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={6} className="h-32 text-center text-muted-foreground italic">
-                  No personnel records found matching your active filters.
+                <TableCell colSpan={5} className="h-32 text-center text-muted-foreground italic">
+                  No personnel records found matching your filters.
                 </TableCell>
               </TableRow>
             )}

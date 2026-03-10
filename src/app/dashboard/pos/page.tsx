@@ -1,7 +1,6 @@
 "use client"
 
 import { useState, useRef, useEffect, useMemo } from "react";
-import { MOCK_PRODUCTS } from "@/lib/mock-data";
 import { Product, OrderItem, PaymentMethod, Order } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,7 +18,9 @@ import {
   Printer,
   CheckCircle2,
   X,
-  MonitorSmartphone
+  MonitorSmartphone,
+  Loader2,
+  ShoppingCart
 } from "lucide-react";
 import { 
   Dialog, 
@@ -33,22 +34,32 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/hooks/use-toast";
 import Image from "next/image";
+import { useCollection, useFirestore } from "@/firebase";
+import { collection, addDoc, doc, updateDoc, increment } from "firebase/firestore";
 
 const VAT_RATE = 0.15; // 15% VAT
 
 export default function POSPage() {
+  const firestore = useFirestore();
+  const productsQuery = useMemo(() => firestore ? collection(firestore, 'products') : null, [firestore]);
+  const { data: products, loading } = useCollection<Product>(productsQuery);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [cart, setCart] = useState<OrderItem[]>([]);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Cash');
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
   const scanInputRef = useRef<HTMLInputElement>(null);
 
-  const filteredProducts = MOCK_PRODUCTS.filter(p => 
-    p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    p.id.includes(searchQuery)
-  );
+  const filteredProducts = useMemo(() => {
+    if (!products) return [];
+    return products.filter(p => 
+      p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.id?.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [products, searchQuery]);
 
   const subtotal = useMemo(() => 
     cart.reduce((acc, item) => acc + (item.price * item.quantity), 0)
@@ -58,6 +69,15 @@ export default function POSPage() {
   const total = useMemo(() => subtotal + vat, [subtotal, vat]);
 
   const addToCart = (product: Product) => {
+    if (product.stock <= 0) {
+      toast({
+        title: "Out of Stock",
+        description: `${product.name} is currently unavailable.`,
+        variant: "destructive"
+      });
+      return;
+    }
+
     setCart(prev => {
       const existing = prev.find(item => item.productId === product.id);
       if (existing) {
@@ -90,21 +110,11 @@ export default function POSPage() {
     setCart(prev => prev.filter(item => item.productId !== productId));
   };
 
-  const handleCheckout = () => {
-    if (cart.length === 0) {
-      toast({
-        title: "Empty Cart",
-        description: "Add some items before checking out.",
-        variant: "destructive"
-      });
-      return;
-    }
-    setIsCheckoutOpen(true);
-  };
-
-  const processPayment = () => {
-    const order: Order = {
-      id: `POS-${Date.now().toString().slice(-6)}`,
+  const processPayment = async () => {
+    if (!firestore || isProcessing) return;
+    
+    setIsProcessing(true);
+    const orderData: any = {
       customerName: "Walk-in Customer",
       items: [...cart],
       subtotal,
@@ -115,23 +125,48 @@ export default function POSPage() {
       createdAt: new Date().toISOString()
     };
     
-    setCompletedOrder(order);
-    setCart([]);
-    setIsCheckoutOpen(false);
-    setIsReceiptOpen(true);
-    
-    toast({
-      title: "Success",
-      description: "Payment processed successfully.",
-    });
+    try {
+      // 1. Save order
+      const orderRef = await addDoc(collection(firestore, 'orders'), orderData);
+      
+      // 2. Update inventory (optimistic in UI, background in firestore)
+      cart.forEach(item => {
+        const productRef = doc(firestore, 'products', item.productId);
+        updateDoc(productRef, {
+          stock: increment(-item.quantity)
+        });
+      });
+
+      setCompletedOrder({ ...orderData, id: orderRef.id });
+      setCart([]);
+      setIsCheckoutOpen(false);
+      setIsReceiptOpen(true);
+      
+      toast({
+        title: "Transaction Successful",
+        description: `Order ${orderRef.id} has been finalized.`,
+      });
+    } catch (e) {
+      toast({
+        title: "Payment Error",
+        description: "Failed to process transaction. Check connectivity.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
-  const printReceipt = () => {
-    window.print();
-  };
+  if (loading) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
-    <div className="flex h-full bg-background">
+    <div className="flex h-full bg-background animate-in fade-in duration-500">
       {/* Left side: Product Selection */}
       <div className="flex-1 flex flex-col border-r">
         <div className="p-4 border-b bg-card space-y-4">
@@ -140,43 +175,45 @@ export default function POSPage() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input 
                 ref={scanInputRef}
-                placeholder="Search product or scan barcode..." 
-                className="pl-10 h-12 text-lg"
+                placeholder="Search catalog or scan SKU..." 
+                className="pl-10 h-12 text-lg focus:ring-primary transition-all"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
-            <Button variant="outline" size="icon" className="h-12 w-12" onClick={() => scanInputRef.current?.focus()}>
+            <Button variant="outline" size="icon" className="h-12 w-12 hover:bg-muted" onClick={() => scanInputRef.current?.focus()}>
               <Scan className="h-6 w-6" />
             </Button>
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-            <Badge variant="secondary" className="cursor-pointer hover:bg-primary hover:text-primary-foreground">All</Badge>
-            <Badge variant="outline" className="cursor-pointer hover:bg-primary hover:text-primary-foreground">Groceries</Badge>
-            <Badge variant="outline" className="cursor-pointer hover:bg-primary hover:text-primary-foreground">Beverages</Badge>
-            <Badge variant="outline" className="cursor-pointer hover:bg-primary hover:text-primary-foreground">Snacks</Badge>
-            <Badge variant="outline" className="cursor-pointer hover:bg-primary hover:text-primary-foreground">Household</Badge>
-          </div>
         </div>
 
-        <ScrollArea className="flex-1 p-4">
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+        <ScrollArea className="flex-1 p-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
             {filteredProducts.map(product => (
               <Card 
                 key={product.id} 
-                className="cursor-pointer hover:border-primary transition-colors overflow-hidden group"
+                className={`cursor-pointer transition-all duration-300 overflow-hidden group border-none shadow-sm hover:shadow-md hover:translate-y-[-4px] ${product.stock <= 0 ? 'opacity-50 grayscale' : ''}`}
                 onClick={() => addToCart(product)}
               >
                 <div className="relative aspect-square bg-muted">
-                  <Image src={product.image} alt={product.name} fill className="object-cover group-hover:scale-105 transition-transform" />
-                  <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                    <Plus className="h-8 w-8 text-white" />
+                  {product.image ? (
+                    <Image src={product.image} alt={product.name} fill className="object-cover group-hover:scale-110 transition-transform duration-500" />
+                  ) : (
+                    <div className="h-full w-full flex items-center justify-center text-muted-foreground">
+                      <ShoppingCart className="h-8 w-8 opacity-20" />
+                    </div>
+                  )}
+                  <div className="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                    <Plus className="h-10 w-10 text-primary animate-bounce" />
                   </div>
+                  {product.stock <= 0 && (
+                    <Badge variant="destructive" className="absolute top-2 right-2">OUT OF STOCK</Badge>
+                  )}
                 </div>
-                <CardContent className="p-3">
-                  <h3 className="font-bold text-sm line-clamp-1">{product.name}</h3>
-                  <p className="text-primary font-bold text-lg">${product.price.toFixed(2)}</p>
-                  <p className="text-xs text-muted-foreground">Stock: {product.stock}</p>
+                <CardContent className="p-4">
+                  <h3 className="font-bold text-sm line-clamp-1 group-hover:text-primary transition-colors">{product.name}</h3>
+                  <p className="text-primary font-black text-xl">₦{product.price.toLocaleString()}</p>
+                  <p className="text-[10px] text-muted-foreground uppercase font-bold mt-1">Stock: {product.stock}</p>
                 </CardContent>
               </Card>
             ))}
@@ -185,131 +222,110 @@ export default function POSPage() {
       </div>
 
       {/* Right side: Cart & Checkout */}
-      <div className="w-[400px] flex flex-col bg-card shadow-xl">
-        <div className="p-4 border-b flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
-            Current Order
+      <div className="w-[420px] flex flex-col bg-card shadow-2xl relative z-10 border-l animate-in slide-in-from-right duration-700">
+        <div className="p-6 border-b flex items-center justify-between bg-primary/5">
+          <CardTitle className="flex items-center gap-3 text-primary">
+            <ShoppingCart className="h-5 w-5" /> Active Session
           </CardTitle>
-          <Badge variant="outline">{cart.length} items</Badge>
+          <Badge className="bg-primary text-white font-bold">{cart.length} SKUs</Badge>
         </div>
 
-        <ScrollArea className="flex-1 p-4">
+        <ScrollArea className="flex-1 p-6">
           {cart.length > 0 ? (
-            <div className="space-y-4">
+            <div className="space-y-6">
               {cart.map(item => (
-                <div key={item.productId} className="flex gap-3 pb-4 border-b last:border-0">
-                  <div className="flex-1">
-                    <h4 className="font-medium text-sm">{item.name}</h4>
-                    <div className="flex items-center justify-between mt-2">
-                      <div className="flex items-center gap-2">
-                        <Button 
-                          variant="outline" 
-                          size="icon" 
-                          className="h-7 w-7"
-                          onClick={() => updateQuantity(item.productId, -1)}
-                        >
+                <div key={item.productId} className="flex gap-4 pb-6 border-b border-dashed last:border-0 group animate-in slide-in-from-left duration-300">
+                  <div className="flex-1 space-y-1">
+                    <h4 className="font-bold text-sm group-hover:text-primary transition-colors">{item.name}</h4>
+                    <div className="flex items-center justify-between pt-2">
+                      <div className="flex items-center gap-1.5">
+                        <Button variant="outline" size="icon" className="h-8 w-8 rounded-lg" onClick={() => updateQuantity(item.productId, -1)}>
                           <Minus className="h-3 w-3" />
                         </Button>
-                        <span className="text-sm font-bold w-4 text-center">{item.quantity}</span>
-                        <Button 
-                          variant="outline" 
-                          size="icon" 
-                          className="h-7 w-7"
-                          onClick={() => updateQuantity(item.productId, 1)}
-                        >
+                        <span className="text-sm font-black w-6 text-center">{item.quantity}</span>
+                        <Button variant="outline" size="icon" className="h-8 w-8 rounded-lg" onClick={() => updateQuantity(item.productId, 1)}>
                           <Plus className="h-3 w-3" />
                         </Button>
                       </div>
-                      <span className="font-bold text-sm">${(item.price * item.quantity).toFixed(2)}</span>
+                      <span className="font-black text-sm">₦{(item.price * item.quantity).toLocaleString()}</span>
                     </div>
                   </div>
-                  <Button 
-                    variant="ghost" 
-                    size="icon" 
-                    className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
-                    onClick={() => removeFromCart(item.productId)}
-                  >
+                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10" onClick={() => removeFromCart(item.productId)}>
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50 space-y-2">
-              <MonitorSmartphone className="h-12 w-12" />
-              <p>Cart is empty</p>
+            <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-30 space-y-4">
+              <MonitorSmartphone className="h-24 w-24" />
+              <p className="font-bold uppercase tracking-widest text-xs">Ready for input...</p>
             </div>
           )}
         </ScrollArea>
 
-        <div className="p-4 border-t bg-muted/20 space-y-3">
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Subtotal</span>
-            <span>${subtotal.toFixed(2)}</span>
+        <div className="p-6 border-t bg-muted/20 space-y-4">
+          <div className="space-y-2">
+            <div className="flex justify-between text-xs font-bold uppercase text-muted-foreground">
+              <span>Subtotal</span>
+              <span>₦{subtotal.toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between text-xs font-bold uppercase text-muted-foreground">
+              <span>VAT (15%)</span>
+              <span>₦{vat.toLocaleString()}</span>
+            </div>
           </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">VAT (15%)</span>
-            <span>${vat.toFixed(2)}</span>
-          </div>
-          <Separator />
+          <Separator className="bg-primary/10" />
           <div className="flex justify-between items-center py-2">
-            <span className="text-lg font-bold">Total</span>
-            <span className="text-2xl font-bold text-primary">${total.toFixed(2)}</span>
+            <span className="text-lg font-black text-primary uppercase">Grand Total</span>
+            <span className="text-3xl font-black text-primary">₦{total.toLocaleString()}</span>
           </div>
           <Button 
-            className="w-full h-16 text-xl font-bold gap-2" 
+            className="w-full h-20 text-2xl font-black gap-3 shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all" 
             size="lg"
-            onClick={handleCheckout}
+            onClick={() => setIsCheckoutOpen(true)}
             disabled={cart.length === 0}
           >
-            Pay Now <ArrowRight className="h-6 w-6" />
+            Finalize Payment <ArrowRight className="h-8 w-8" />
           </Button>
         </div>
       </div>
 
       {/* Checkout Dialog */}
       <Dialog open={isCheckoutOpen} onOpenChange={setIsCheckoutOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="sm:max-w-[425px] animate-in zoom-in-95 duration-300 rounded-xl">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-bold">Select Payment</DialogTitle>
-            <DialogDescription>Choose a payment method to complete the transaction.</DialogDescription>
+            <DialogTitle className="text-2xl font-black text-primary">Settlement Method</DialogTitle>
+            <DialogDescription>Select the preferred customer payment channel.</DialogDescription>
           </DialogHeader>
-          <div className="grid grid-cols-3 gap-4 py-6">
-            <Button 
-              variant={paymentMethod === 'Cash' ? 'default' : 'outline'} 
-              className="flex-col h-24 gap-2"
-              onClick={() => setPaymentMethod('Cash')}
-            >
-              <Banknote className="h-8 w-8" />
-              Cash
-            </Button>
-            <Button 
-              variant={paymentMethod === 'Card' ? 'default' : 'outline'} 
-              className="flex-col h-24 gap-2"
-              onClick={() => setPaymentMethod('Card')}
-            >
-              <CreditCard className="h-8 w-8" />
-              Card
-            </Button>
-            <Button 
-              variant={paymentMethod === 'Transfer' ? 'default' : 'outline'} 
-              className="flex-col h-24 gap-2"
-              onClick={() => setPaymentMethod('Transfer')}
-            >
-              <MonitorSmartphone className="h-8 w-8" />
-              Transfer
-            </Button>
+          <div className="grid grid-cols-3 gap-4 py-8">
+            {[
+              { id: 'Cash', icon: Banknote },
+              { id: 'Card', icon: CreditCard },
+              { id: 'Transfer', icon: MonitorSmartphone },
+            ].map((method) => (
+              <Button 
+                key={method.id}
+                variant={paymentMethod === method.id ? 'default' : 'outline'} 
+                className={`flex-col h-28 gap-3 font-bold border-2 transition-all ${paymentMethod === method.id ? 'border-primary shadow-lg scale-105' : 'hover:border-primary/50'}`}
+                onClick={() => setPaymentMethod(method.id as PaymentMethod)}
+              >
+                <method.icon className="h-10 w-10" />
+                {method.id}
+              </Button>
+            ))}
           </div>
-          <div className="bg-muted p-4 rounded-lg space-y-2">
-            <div className="flex justify-between text-lg font-bold">
-              <span>Amount Due</span>
-              <span className="text-primary">${total.toFixed(2)}</span>
+          <div className="bg-primary/5 p-6 rounded-2xl border-2 border-dashed border-primary/20">
+            <div className="flex justify-between items-center">
+              <span className="text-sm font-bold text-muted-foreground uppercase">Amount Payable</span>
+              <span className="text-3xl font-black text-primary">₦{total.toLocaleString()}</span>
             </div>
           </div>
-          <DialogFooter className="mt-4">
-            <Button variant="outline" onClick={() => setIsCheckoutOpen(false)}>Cancel</Button>
-            <Button onClick={processPayment} className="flex-1 gap-2">
-              Complete Payment <CheckCircle2 className="h-4 w-4" />
+          <DialogFooter className="mt-6 flex gap-2">
+            <Button variant="outline" className="flex-1 font-bold" onClick={() => setIsCheckoutOpen(false)}>Back</Button>
+            <Button onClick={processPayment} disabled={isProcessing} className="flex-[2] font-black h-12 text-lg shadow-md">
+              {isProcessing ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <CheckCircle2 className="h-5 w-5 mr-2" />}
+              Complete Order
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -317,56 +333,61 @@ export default function POSPage() {
 
       {/* Receipt View */}
       <Dialog open={isReceiptOpen} onOpenChange={setIsReceiptOpen}>
-        <DialogContent className="sm:max-w-[400px] p-0 overflow-hidden">
-          <div className="bg-primary p-6 text-primary-foreground text-center">
-            <CheckCircle2 className="h-12 w-12 mx-auto mb-2" />
-            <h2 className="text-2xl font-bold">Payment Success</h2>
-            <p className="opacity-80">Order {completedOrder?.id}</p>
+        <DialogContent className="sm:max-w-[400px] p-0 overflow-hidden border-none shadow-2xl rounded-2xl animate-in zoom-in-95 duration-500">
+          <div className="bg-primary p-8 text-primary-foreground text-center space-y-2">
+            <div className="bg-white/20 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-2 animate-bounce">
+              <CheckCircle2 className="h-10 w-10" />
+            </div>
+            <h2 className="text-3xl font-black font-headline">SALE COMPLETED</h2>
+            <p className="opacity-70 font-mono text-xs uppercase tracking-widest">REF: {completedOrder?.id}</p>
           </div>
           
-          <div className="p-8 space-y-6" id="receipt-content">
+          <div className="p-8 space-y-6 font-mono text-xs uppercase bg-white text-black" id="receipt-content">
             <div className="text-center space-y-1">
-              <h3 className="text-xl font-bold font-headline">MARKETFLOW</h3>
-              <p className="text-xs text-muted-foreground">123 Supermarket Ave, Fresh City</p>
-              <p className="text-xs text-muted-foreground">Tel: +1 234 567 890</p>
+              <h3 className="text-2xl font-black tracking-tighter">MARKETFLOW</h3>
+              <p className="text-[10px] opacity-60">123 Supermarket Ave, Fresh City</p>
             </div>
 
-            <div className="space-y-2 border-t border-b py-4">
-              {completedOrder?.items.map(item => (
-                <div key={item.productId} className="flex justify-between text-sm">
-                  <span>{item.name} x {item.quantity}</span>
-                  <span className="font-medium">${(item.price * item.quantity).toFixed(2)}</span>
+            <div className="space-y-3 border-t border-b border-dashed py-6">
+              {completedOrder?.items.map((item, idx) => (
+                <div key={idx} className="flex justify-between gap-4 font-bold">
+                  <span className="flex-1 truncate">{item.name} x {item.quantity}</span>
+                  <span>₦{(item.price * item.quantity).toLocaleString()}</span>
                 </div>
               ))}
             </div>
 
-            <div className="space-y-1 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Subtotal</span>
-                <span>${completedOrder?.subtotal.toFixed(2)}</span>
+            <div className="space-y-1 pt-2">
+              <div className="flex justify-between opacity-70">
+                <span>Subtotal</span>
+                <span>₦{completedOrder?.subtotal.toLocaleString()}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">VAT (15%)</span>
-                <span>${completedOrder?.vat.toFixed(2)}</span>
+              <div className="flex justify-between opacity-70">
+                <span>VAT (15%)</span>
+                <span>₦{completedOrder?.vat.toLocaleString()}</span>
               </div>
-              <div className="flex justify-between font-bold text-lg pt-2 border-t">
+              <div className="flex justify-between text-xl font-black pt-4 border-t border-black mt-2">
                 <span>TOTAL</span>
-                <span className="text-primary">${completedOrder?.totalAmount.toFixed(2)}</span>
+                <span>₦{completedOrder?.totalAmount.toLocaleString()}</span>
               </div>
             </div>
 
-            <div className="text-xs text-center text-muted-foreground space-y-1">
-              <p>Payment Mode: {completedOrder?.paymentMethod}</p>
-              <p>{new Date(completedOrder?.createdAt || "").toLocaleString()}</p>
-              <p className="pt-4 font-bold text-foreground">Thank you for shopping!</p>
+            <div className="text-center space-y-4 pt-6">
+              <div className="inline-block border-2 border-black px-6 py-2 font-black text-sm">
+                PAID VIA {completedOrder?.paymentMethod}
+              </div>
+              <p className="text-[10px] opacity-40 normal-case italic">
+                Thank you for choosing MarketFlow.<br />
+                {new Date(completedOrder?.createdAt || "").toLocaleString()}
+              </p>
             </div>
           </div>
 
-          <DialogFooter className="p-6 bg-muted/30">
-            <Button variant="outline" className="w-full gap-2" onClick={printReceipt}>
-              <Printer className="h-4 w-4" /> Print Receipt
+          <DialogFooter className="p-6 bg-muted/30 border-t flex flex-row gap-3">
+            <Button variant="outline" className="flex-1 font-bold h-12" onClick={() => window.print()}>
+              <Printer className="h-4 w-4 mr-2" /> Print
             </Button>
-            <Button className="w-full" onClick={() => setIsReceiptOpen(false)}>
+            <Button className="flex-1 font-black h-12" onClick={() => setIsReceiptOpen(false)}>
               New Transaction
             </Button>
           </DialogFooter>

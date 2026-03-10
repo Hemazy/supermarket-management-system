@@ -36,11 +36,16 @@ export interface Order {
   createdAt: string;
 }
 
+export type UserRole = 'Admin' | 'Manager' | 'Cashier' | 'Staff' | 'Customer';
+
 export interface User {
   id: string;
   name: string;
   email: string;
-  role: 'Admin' | 'Staff' | 'Customer';
+  role: UserRole;
+  status?: 'Active' | 'Inactive';
+  joinedDate?: string;
+  lastActive?: string;
 }
 
 export interface FinancialMetric {

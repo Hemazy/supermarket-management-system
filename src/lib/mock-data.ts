@@ -112,8 +112,49 @@ export const MOCK_USER: User = {
   id: 'user-1',
   name: 'Alex Manager',
   email: 'alex@marketflow.com',
-  role: 'Admin'
+  role: 'Admin',
+  status: 'Active',
+  joinedDate: '2023-01-15'
 };
+
+export const MOCK_STAFF: User[] = [
+  {
+    id: 'staff-1',
+    name: 'Michael Chen',
+    email: 'michael@marketflow.com',
+    role: 'Manager',
+    status: 'Active',
+    joinedDate: '2023-05-10',
+    lastActive: '2024-03-25T14:20:00Z'
+  },
+  {
+    id: 'staff-2',
+    name: 'Sarah Parker',
+    email: 'sarah@marketflow.com',
+    role: 'Cashier',
+    status: 'Active',
+    joinedDate: '2023-08-15',
+    lastActive: '2024-03-25T16:45:00Z'
+  },
+  {
+    id: 'staff-3',
+    name: 'David Wilson',
+    email: 'david@marketflow.com',
+    role: 'Cashier',
+    status: 'Inactive',
+    joinedDate: '2023-11-20',
+    lastActive: '2024-02-15T09:30:00Z'
+  },
+  {
+    id: 'staff-4',
+    name: 'Emily Davis',
+    email: 'emily@marketflow.com',
+    role: 'Staff',
+    status: 'Active',
+    joinedDate: '2024-01-05',
+    lastActive: '2024-03-24T18:10:00Z'
+  }
+];
 
 export const BEST_SELLING_PRODUCTS = [
   { name: 'Fresh Orange Juice', sales: 450, revenue: 2025 },

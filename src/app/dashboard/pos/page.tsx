@@ -18,7 +18,8 @@ import {
   ArrowRight,
   Printer,
   CheckCircle2,
-  X
+  X,
+  MonitorSmartphone
 } from "lucide-react";
 import { 
   Dialog, 

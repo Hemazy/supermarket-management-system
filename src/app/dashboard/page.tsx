@@ -1,5 +1,6 @@
 "use client"
 
+import { useState, useMemo } from "react";
 import { StatsGrid } from "@/components/dashboard/stats-grid";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
@@ -11,7 +12,8 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { MOCK_ORDERS, BEST_SELLING_PRODUCTS, CUSTOMER_GROWTH_DATA, INVENTORY_DISTRIBUTION } from "@/lib/mock-data";
+import { Button } from "@/components/ui/button";
+import { MOCK_ORDERS, BEST_SELLING_PRODUCTS, CUSTOMER_GROWTH_DATA, INVENTORY_DISTRIBUTION, MOCK_PRODUCTS, MOCK_EXPENSES } from "@/lib/mock-data";
 import { FinancialMetric } from "@/lib/types";
 import { 
   AreaChart, 
@@ -30,6 +32,8 @@ import {
   Line,
   Legend
 } from "recharts";
+import { AlertTriangle, Bell, CheckCircle2, Package, Receipt, ArrowRight, TrendingDown } from "lucide-react";
+import Link from "next/link";
 
 const revenueData = [
   { name: 'Mon', revenue: 4000, profit: 2400 },
@@ -76,20 +80,96 @@ const CHART_COLORS = [
 ];
 
 export default function DashboardPage() {
+  const lowStockCount = useMemo(() => MOCK_PRODUCTS.filter(p => p.stock <= p.minStockLevel).length, []);
+  const pendingOrdersCount = useMemo(() => MOCK_ORDERS.filter(o => o.status === 'Pending').length, []);
+  const pendingExpensesCount = useMemo(() => MOCK_EXPENSES.filter(e => e.status === 'Pending').length, []);
+  const totalPendingExpenseAmount = useMemo(() => MOCK_EXPENSES.filter(e => e.status === 'Pending').reduce((sum, e) => sum + e.amount, 0), []);
+
   return (
-    <div className="space-y-8 pb-12">
-      <div>
-        <h1 className="text-3xl font-headline font-bold text-primary">Supermarket Control Center</h1>
-        <p className="text-muted-foreground font-body">Real-time performance analytics and operational overview.</p>
+    <div className="space-y-8 p-6 pb-24 h-full overflow-y-auto bg-muted/20">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-headline font-bold text-primary">Supermarket Control Center</h1>
+          <p className="text-muted-foreground font-body">Real-time performance analytics and operational overview.</p>
+        </div>
+        <div className="flex gap-2">
+          <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 px-3 py-1">
+            <span className="relative flex h-2 w-2 mr-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+            </span>
+            Live System Monitoring
+          </Badge>
+        </div>
+      </div>
+
+      {/* Critical Alerts Bar */}
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card className="bg-white border-l-4 border-l-destructive shadow-sm">
+          <CardContent className="p-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-destructive/10 text-destructive rounded-lg">
+                <Package className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Inventory Alert</p>
+                <p className="text-sm font-bold">{lowStockCount} items below threshold</p>
+              </div>
+            </div>
+            <Link href="/dashboard/products">
+              <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-white border-l-4 border-l-yellow-500 shadow-sm">
+          <CardContent className="p-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-yellow-100 text-yellow-600 rounded-lg">
+                <Receipt className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Payment Alert</p>
+                <p className="text-sm font-bold">{pendingExpensesCount} unpaid invoices (${totalPendingExpenseAmount.toFixed(2)})</p>
+              </div>
+            </div>
+            <Link href="/dashboard/expenses">
+              <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-white border-l-4 border-l-blue-500 shadow-sm">
+          <CardContent className="p-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
+                <Bell className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Order Queue</p>
+                <p className="text-sm font-bold">{pendingOrdersCount} pending customer orders</p>
+              </div>
+            </div>
+            <Link href="/dashboard/orders">
+              <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
       </div>
 
       <StatsGrid metrics={dashboardMetrics} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Revenue Chart */}
-        <Card>
+        <Card className="bg-white border-none shadow-sm">
           <CardHeader>
-            <CardTitle>Revenue & Profit Growth</CardTitle>
+            <CardTitle className="text-lg font-bold">Revenue & Profit Growth</CardTitle>
             <CardDescription>Daily financial performance for the current week.</CardDescription>
           </CardHeader>
           <CardContent className="h-[350px]">
@@ -101,10 +181,12 @@ export default function DashboardPage() {
                     <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="name" />
-                <YAxis />
-                <Tooltip />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} />
+                <YAxis axisLine={false} tickLine={false} />
+                <Tooltip 
+                  contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)'}}
+                />
                 <Legend />
                 <Area 
                   type="monotone" 
@@ -128,18 +210,21 @@ export default function DashboardPage() {
         </Card>
 
         {/* Sales Volume Chart */}
-        <Card>
+        <Card className="bg-white border-none shadow-sm">
           <CardHeader>
-            <CardTitle>Sales Volume</CardTitle>
+            <CardTitle className="text-lg font-bold">Sales Volume</CardTitle>
             <CardDescription>Number of completed orders per day.</CardDescription>
           </CardHeader>
           <CardContent className="h-[350px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={salesVolumeData}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="name" />
-                <YAxis />
-                <Tooltip />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} />
+                <YAxis axisLine={false} tickLine={false} />
+                <Tooltip 
+                  cursor={{fill: 'hsl(var(--muted))', opacity: 0.4}}
+                  contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)'}}
+                />
                 <Bar 
                   dataKey="orders" 
                   name="Total Orders" 
@@ -154,9 +239,9 @@ export default function DashboardPage() {
 
       <div className="grid gap-6 lg:grid-cols-7">
         {/* Inventory Distribution */}
-        <Card className="lg:col-span-3">
+        <Card className="lg:col-span-3 bg-white border-none shadow-sm">
           <CardHeader>
-            <CardTitle>Inventory Distribution</CardTitle>
+            <CardTitle className="text-lg font-bold">Inventory Distribution</CardTitle>
             <CardDescription>Stock levels across major categories.</CardDescription>
           </CardHeader>
           <CardContent className="h-[350px]">
@@ -182,152 +267,37 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        {/* Profit vs Expenses Bar Chart */}
-        <Card className="lg:col-span-4">
+        {/* Recent Notifications Table */}
+        <Card className="lg:col-span-4 bg-white border-none shadow-sm">
           <CardHeader>
-            <CardTitle>Profit vs Expenses</CardTitle>
-            <CardDescription>Comparative breakdown of weekly operational efficiency.</CardDescription>
-          </CardHeader>
-          <CardContent className="h-[350px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={profitExpenseData}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="name" />
-                <YAxis />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="profit" name="Net Profit" fill="hsl(var(--chart-2))" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="expenses" name="Expenses" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Customer Growth */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Customer Growth</CardTitle>
-            <CardDescription>New registered customers per month.</CardDescription>
-          </CardHeader>
-          <CardContent className="h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={CUSTOMER_GROWTH_DATA}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="month" />
-                <YAxis />
-                <Tooltip />
-                <Line 
-                  type="monotone" 
-                  dataKey="customers" 
-                  name="New Customers"
-                  stroke="hsl(var(--primary))" 
-                  strokeWidth={2} 
-                  dot={{ r: 4, fill: "hsl(var(--primary))" }}
-                  activeDot={{ r: 6 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-
-        {/* Best Selling Products */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Best Selling Products</CardTitle>
-            <CardDescription>Top performers by sales volume.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Product Name</TableHead>
-                  <TableHead>Units Sold</TableHead>
-                  <TableHead className="text-right">Revenue</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {BEST_SELLING_PRODUCTS.map((product) => (
-                  <TableRow key={product.name}>
-                    <TableCell className="font-medium">{product.name}</TableCell>
-                    <TableCell>{product.sales}</TableCell>
-                    <TableCell className="text-right font-bold">${product.revenue.toFixed(2)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-7">
-        {/* Recent Orders Short List */}
-        <Card className="lg:col-span-3">
-          <CardHeader>
-            <CardTitle>Recent Orders</CardTitle>
-            <CardDescription>Latest customer activity.</CardDescription>
+            <CardTitle className="text-lg font-bold">System Event Log</CardTitle>
+            <CardDescription>Recent automated audit and inventory events.</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {MOCK_ORDERS.map((order) => (
-                <div key={order.id} className="flex items-center gap-4 border-b pb-4 last:border-0 last:pb-0">
-                  <div className="h-9 w-9 rounded-full bg-muted flex items-center justify-center font-bold text-xs">
-                    {order.customerName.charAt(0)}
+              {[
+                { type: 'Critical', msg: 'Eco-Friendly Dish Soap hit critical threshold (8 left)', time: '10m ago', icon: AlertTriangle, color: 'text-destructive' },
+                { type: 'Pending', msg: 'New large-volume order ORD-1003 received', time: '45m ago', icon: Receipt, color: 'text-blue-500' },
+                { type: 'Success', msg: 'Monthly payroll for March processed', time: '2h ago', icon: CheckCircle2, color: 'text-green-500' },
+                { type: 'Warning', msg: 'Electricity bill payment is due in 2 days', time: '5h ago', icon: AlertTriangle, color: 'text-yellow-500' },
+                { type: 'Audit', msg: 'VAT collection report for Q4 generated', time: '1d ago', icon: TrendingDown, color: 'text-primary' },
+              ].map((log, i) => (
+                <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-transparent hover:border-primary/10 transition-colors">
+                  <div className="flex items-center gap-3">
+                    <div className={`p-2 rounded-full bg-white shadow-sm ${log.color}`}>
+                      <log.icon className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium">{log.msg}</p>
+                      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter">{log.type} • {log.time}</p>
+                    </div>
                   </div>
-                  <div className="flex-1 space-y-1">
-                    <p className="text-sm font-medium leading-none">{order.customerName}</p>
-                    <p className="text-xs text-muted-foreground">{order.id}</p>
-                  </div>
-                  <div className="text-right space-y-1">
-                    <p className="text-sm font-bold">${order.totalAmount.toFixed(2)}</p>
-                    <Badge variant={order.status === 'Delivered' ? 'default' : 'secondary'} className="text-[10px] h-4">
-                      {order.status}
-                    </Badge>
-                  </div>
+                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                    <ArrowRight className="h-3 w-3" />
+                  </Button>
                 </div>
               ))}
             </div>
-          </CardContent>
-        </Card>
-
-        {/* Inventory Low Stock Table */}
-        <Card className="lg:col-span-4">
-          <CardHeader>
-            <CardTitle>Critical Inventory Alerts</CardTitle>
-            <CardDescription>Items that require immediate restocking.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Product</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Current Stock</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow>
-                  <TableCell className="font-medium">Eco-Friendly Dish Soap</TableCell>
-                  <TableCell>Household items</TableCell>
-                  <TableCell className="text-destructive font-bold">8 units</TableCell>
-                  <TableCell><Badge variant="destructive">Critical</Badge></TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="font-medium">Whole Wheat Bread</TableCell>
-                  <TableCell>Groceries</TableCell>
-                  <TableCell className="text-yellow-600 font-bold">25 units</TableCell>
-                  <TableCell><Badge variant="secondary">Restock Soon</Badge></TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="font-medium">Organic Almond Milk</TableCell>
-                  <TableCell>Beverages</TableCell>
-                  <TableCell className="text-destructive font-bold">4 units</TableCell>
-                  <TableCell><Badge variant="destructive">Critical</Badge></TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
           </CardContent>
         </Card>
       </div>

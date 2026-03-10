@@ -2,7 +2,7 @@
 
 import { useSession } from "@/lib/store";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import Link from "next/link";
 import { 
   LayoutDashboard, 
@@ -35,6 +35,7 @@ import {
   SidebarGroupContent,
   SidebarSeparator
 } from "@/components/ui/sidebar";
+import { MOCK_PRODUCTS, MOCK_ORDERS, MOCK_EXPENSES } from "@/lib/mock-data";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, logout, isAuthenticated } = useSession();
@@ -43,6 +44,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   useEffect(() => {
     // Note: in a real app, check auth here. 
   }, [isAuthenticated, router]);
+
+  const alertCount = useMemo(() => {
+    const lowStock = MOCK_PRODUCTS.filter(p => p.stock <= p.minStockLevel).length;
+    const pendingOrders = MOCK_ORDERS.filter(o => o.status === 'Pending').length;
+    const pendingExpenses = MOCK_EXPENSES.filter(e => e.status === 'Pending').length;
+    return lowStock + pendingOrders + pendingExpenses;
+  }, []);
 
   const navigation = [
     { name: 'Overview', href: '/dashboard', icon: LayoutDashboard },
@@ -116,7 +124,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <div className="flex items-center gap-4">
               <Button variant="ghost" size="icon" className="relative">
                 <Bell className="h-5 w-5" />
-                <span className="absolute top-2 right-2 h-2 w-2 bg-secondary rounded-full border-2 border-background"></span>
+                {alertCount > 0 && (
+                  <span className="absolute top-2 right-2 h-4 w-4 bg-destructive text-[10px] text-white rounded-full border-2 border-background flex items-center justify-center font-bold">
+                    {alertCount}
+                  </span>
+                )}
               </Button>
               <div className="flex items-center gap-2 border-l pl-4">
                 <div className="flex flex-col items-end">

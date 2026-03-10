@@ -9,12 +9,12 @@ import {
   Package, 
   ClipboardList, 
   Settings, 
-  ChevronRight,
   Store,
   BarChart3,
   Users,
   LogOut,
-  Bell
+  Bell,
+  MonitorSmartphone
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -40,11 +40,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   useEffect(() => {
     // Note: in a real app, check auth here. 
-    // Since this is a demo, we simulate it.
   }, [isAuthenticated, router]);
 
   const navigation = [
     { name: 'Overview', href: '/dashboard', icon: LayoutDashboard },
+    { name: 'POS System', href: '/dashboard/pos', icon: MonitorSmartphone },
     { name: 'Products', href: '/dashboard/products', icon: Package },
     { name: 'Orders', href: '/dashboard/orders', icon: ClipboardList },
     { name: 'Analytics', href: '/dashboard/analytics', icon: BarChart3 },
@@ -126,7 +126,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </div>
             </div>
           </header>
-          <main className="p-6">
+          <main className="p-0 h-[calc(100vh-64px)] overflow-hidden">
             {children}
           </main>
         </SidebarInset>

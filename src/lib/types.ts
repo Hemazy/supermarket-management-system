@@ -11,7 +11,8 @@ export interface Product {
   taglines?: string[];
 }
 
-export type OrderStatus = 'Pending' | 'Processing' | 'Delivered' | 'Cancelled';
+export type OrderStatus = 'Pending' | 'Processing' | 'Delivered' | 'Cancelled' | 'Completed';
+export type PaymentMethod = 'Cash' | 'Card' | 'Transfer';
 
 export interface OrderItem {
   productId: string;
@@ -22,11 +23,14 @@ export interface OrderItem {
 
 export interface Order {
   id: string;
-  customerId: string;
+  customerId?: string;
   customerName: string;
   items: OrderItem[];
+  subtotal: number;
+  vat: number;
   totalAmount: number;
   status: OrderStatus;
+  paymentMethod?: PaymentMethod;
   createdAt: string;
 }
 

@@ -41,12 +41,12 @@ const financialReportPrompt = ai.definePrompt({
 Financial Report Details:
 Report Type: {{{reportType}}}
 Period: from {{{startDate}}} to {{{endDate}}}
-Total Revenue: ${{totalRevenue}}
-Total Expenses: ${{totalExpenses}}
-Gross Profit: ${{grossProfit}}
-Net Profit: ${{netProfit}}
-{{#if costOfGoodsSold}}Cost of Goods Sold: ${{costOfGoodsSold}}{{/if}}
-{{#if taxableIncome}}Estimated Taxable Income: ${{taxableIncome}}{{/if}}
+Total Revenue: \${{totalRevenue}}
+Total Expenses: \${{totalExpenses}}
+Gross Profit: \${{grossProfit}}
+Net Profit: \${{netProfit}}
+{{#if costOfGoodsSold}}Cost of Goods Sold: \${{costOfGoodsSold}}{{/if}}
+{{#if taxableIncome}}Estimated Taxable Income: \${{taxableIncome}}{{/if}}
 
 Provide your summary in a clear, easy-to-understand paragraph. Focus on actionable insights and performance indicators. The summary should be concise and around 2-3 sentences long.`,
 });

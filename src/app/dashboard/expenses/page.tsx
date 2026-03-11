@@ -42,6 +42,7 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
+import { format } from "date-fns";
 
 export default function ExpensesPage() {
   const [expenses, setExpenses] = useState<Expense[]>(DUMMY_EXPENSES);

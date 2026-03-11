@@ -28,10 +28,9 @@ import {
   TrendingUp,
   Percent,
   Calculator,
-  ChevronRight
+  Loader2
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { MOCK_ORDERS } from "@/lib/mock-data";
 import { Order, OrderStatus, PaymentMethod } from "@/lib/types";
 import { 
   Dialog, 
@@ -62,6 +61,8 @@ import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { format, isWithinInterval, startOfDay, endOfDay } from "date-fns";
+import { useCollection, useFirestore } from "@/firebase";
+import { collection, doc, updateDoc } from "firebase/firestore";
 
 const getStatusColor = (status: OrderStatus) => {
   switch (status) {
@@ -84,6 +85,10 @@ const getPaymentIcon = (method?: PaymentMethod) => {
 };
 
 export default function OrdersPage() {
+  const firestore = useFirestore();
+  const ordersQuery = useMemo(() => firestore ? collection(firestore, 'orders') : null, [firestore]);
+  const { data: orders, loading } = useCollection<Order>(ordersQuery);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [paymentFilter, setPaymentFilter] = useState<string>("all");
@@ -101,7 +106,8 @@ export default function OrdersPage() {
   }, []);
 
   const filteredOrders = useMemo(() => {
-    return MOCK_ORDERS.filter(order => {
+    if (!orders) return [];
+    return orders.filter(order => {
       const orderDate = new Date(order.createdAt);
       
       const matchesSearch = 
@@ -118,8 +124,8 @@ export default function OrdersPage() {
       });
       
       return matchesSearch && matchesStatus && matchesPayment && matchesDate;
-    });
-  }, [searchQuery, statusFilter, paymentFilter, date]);
+    }).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }, [searchQuery, statusFilter, paymentFilter, date, orders]);
 
   const stats = useMemo(() => {
     const totalRevenue = filteredOrders.reduce((sum, o) => sum + o.totalAmount, 0);
@@ -143,12 +149,26 @@ export default function OrdersPage() {
     window.print();
   };
 
-  const updateStatus = (orderId: string, newStatus: OrderStatus) => {
-    toast({
-      title: "Status Updated",
-      description: `Order ${orderId} is now ${newStatus}.`,
-    });
+  const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
+    if (!firestore) return;
+    try {
+      await updateDoc(doc(firestore, 'orders', orderId), { status: newStatus });
+      toast({
+        title: "Status Updated",
+        description: `Order ${orderId} is now ${newStatus}.`,
+      });
+    } catch (e) {
+      toast({
+        title: "Error",
+        description: "Failed to update order status.",
+        variant: "destructive"
+      });
+    }
   };
+
+  if (loading) {
+    return <div className="flex h-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+  }
 
   return (
     <div className="space-y-6 p-6 pb-20 overflow-y-auto h-full bg-muted/20 animate-in fade-in duration-500">
@@ -288,7 +308,7 @@ export default function OrdersPage() {
               filteredOrders.map((order) => (
                 <TableRow key={order.id} className="hover:bg-muted/10 transition-colors group">
                   <TableCell className="font-mono text-[11px] font-black text-primary uppercase group-hover:scale-105 transition-transform">
-                    {order.id}
+                    {order.id.slice(0, 8)}...
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col">
@@ -373,10 +393,10 @@ export default function OrdersPage() {
               <div>
                 <DialogTitle className="text-xl font-headline font-bold">Transaction Record</DialogTitle>
                 <DialogDescription className="text-primary-foreground/70 font-mono text-[10px] uppercase">
-                  Order ID: {selectedOrder?.id}
+                  Order ID: {selectedOrder?.id.slice(0, 12)}
                 </DialogDescription>
               </div>
-              <div className="bg-white/20 p-2 rounded-xl animate-bounce">
+              <div className="bg-white/20 p-2 rounded-xl">
                 <ReceiptIcon className="h-6 w-6" />
               </div>
             </div>

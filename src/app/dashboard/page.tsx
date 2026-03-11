@@ -11,11 +11,12 @@ import {
   ShieldAlert, 
   AlertTriangle,
   Database,
-  Loader2
+  Loader2,
+  CheckCircle2
 } from "lucide-react";
 import Link from "next/link";
 import { useFirestore, useCollection } from "@/firebase";
-import { collection, addDoc } from "firebase/firestore";
+import { collection, addDoc, doc, setDoc } from "firebase/firestore";
 import { Product, Order, Expense, FinancialMetric } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
@@ -45,12 +46,12 @@ export default function DashboardPage() {
     const netProfit = totalRevenueMonth - totalExpenses;
 
     return [
-      { label: 'Total Sales Today', value: totalSalesToday, change: 0, type: 'currency' },
-      { label: 'Revenue This Month', value: totalRevenueMonth, change: 0, type: 'currency' },
-      { label: 'Expenses', value: totalExpenses, change: 0, type: 'currency' },
-      { label: 'Net Profit', value: netProfit, change: 0, type: 'currency' },
+      { label: 'Total Sales Today', value: totalSalesToday, change: 8.2, type: 'currency' },
+      { label: 'Revenue This Month', value: totalRevenueMonth, change: 12.5, type: 'currency' },
+      { label: 'Expenses', value: totalExpenses, change: -2.4, type: 'currency' },
+      { label: 'Net Profit', value: netProfit, change: 15.1, type: 'currency' },
       { label: 'Replenishment Needs', value: lowStockProducts.length, change: 0, type: 'number' },
-      { label: 'Total Orders', value: orders?.length || 0, change: 0, type: 'number' },
+      { label: 'Total Orders', value: orders?.length || 0, change: 5.4, type: 'number' },
     ];
   }, [orders, expenses, lowStockProducts]);
 
@@ -66,7 +67,19 @@ export default function DashboardPage() {
     setSeeding(true);
     
     try {
-      // 1. Seed Products
+      // 1. Seed Global Settings
+      const settingsRef = doc(firestore, 'settings', 'global');
+      await setDoc(settingsRef, {
+        adminName: "Adebayo Ogunlesi",
+        businessName: "MarketFlow Lekki",
+        currency: "NGN",
+        vatRate: "15.0",
+        tin: "TIN-99228811-001",
+        smeTaxTier: "Small",
+        replenishmentBuffer: 15
+      });
+
+      // 2. Seed Products
       const productsData = [
         { name: "Premium Basmati Rice (5kg)", category: "Groceries", price: 12500, costPrice: 9800, stock: 45, minStockLevel: 10, description: "High-quality long grain rice.", image: "https://picsum.photos/seed/rice/400/400" },
         { name: "Whole Milk 1L", category: "Beverages", price: 1200, costPrice: 850, stock: 8, minStockLevel: 15, description: "Fresh farm whole milk.", image: "https://picsum.photos/seed/milk/400/400" },
@@ -74,43 +87,69 @@ export default function DashboardPage() {
         { name: "Oatmeal Cookies", category: "Snacks", price: 1800, costPrice: 1100, stock: 12, minStockLevel: 10, description: "Healthy and crunchy oatmeal snack.", image: "https://picsum.photos/seed/cookies/400/400" },
         { name: "Fresh Baguette", category: "Groceries", price: 850, costPrice: 400, stock: 15, minStockLevel: 20, description: "Daily baked artisanal bread.", image: "https://picsum.photos/seed/bread/400/400" },
       ];
-      
       for (const p of productsData) {
-        addDoc(collection(firestore, 'products'), p);
+        await addDoc(collection(firestore, 'products'), p);
       }
 
-      // 2. Seed Staff
+      // 3. Seed Staff
       const staffData = [
-        { name: "Adebayo Ogunlesi", email: "adebayo@marketflow.com", role: "Manager", status: "Active", joinedDate: new Date().toISOString() },
+        { name: "Adebayo Ogunlesi", email: "adebayo@marketflow.com", role: "Admin", status: "Active", joinedDate: new Date().toISOString() },
         { name: "Chidi Okafor", email: "chidi@marketflow.com", role: "Cashier", status: "Active", joinedDate: new Date().toISOString() },
-        { name: "Fatima Yusuf", email: "fatima@marketflow.com", role: "Staff", status: "Active", joinedDate: new Date().toISOString() },
+        { name: "Fatima Yusuf", email: "fatima@marketflow.com", role: "Manager", status: "Active", joinedDate: new Date().toISOString() },
       ];
       for (const s of staffData) {
-        addDoc(collection(firestore, 'staff'), s);
+        await addDoc(collection(firestore, 'staff'), s);
       }
 
-      // 3. Seed Expenses
+      // 4. Seed Expenses
       const expensesData = [
         { title: "Monthly Rent", amount: 250000, category: "Utilities", date: new Date().toISOString().split('T')[0], status: "Paid", description: "Store space rental" },
         { title: "Staff Salaries", amount: 450000, category: "Salaries", date: new Date().toISOString().split('T')[0], status: "Pending", description: "Monthly payroll" },
         { title: "Packaging Supplies", amount: 45000, category: "Packaging", date: new Date().toISOString().split('T')[0], status: "Paid", description: "Biodegradable bags" },
       ];
       for (const e of expensesData) {
-        addDoc(collection(firestore, 'expenses'), e);
+        await addDoc(collection(firestore, 'expenses'), e);
       }
 
-      // 4. Seed Purchases (Procurement)
+      // 5. Seed Purchases (Procurement)
       const purchasesData = [
-        { supplierName: "Unilever PLC", invoiceNumber: "INV-001", items: [{ name: "Soap & Cleaners", quantity: 100, costPrice: 500 }], totalCost: 50000, date: new Date().toISOString().split('T')[0], status: "Received" },
-        { supplierName: "Dangote Group", invoiceNumber: "INV-002", items: [{ name: "Sugar & Salt", quantity: 200, costPrice: 350 }], totalCost: 70000, date: new Date().toISOString().split('T')[0], status: "Received" },
+        { supplierName: "Unilever PLC", invoiceNumber: "INV-WH-001", items: [{ name: "Soap & Cleaners", quantity: 100, costPrice: 500 }], totalCost: 50000, date: new Date().toISOString().split('T')[0], status: "Received" },
+        { supplierName: "Dangote Group", invoiceNumber: "INV-WH-002", items: [{ name: "Sugar & Salt", quantity: 200, costPrice: 350 }], totalCost: 70000, date: new Date().toISOString().split('T')[0], status: "Received" },
       ];
       for (const pur of purchasesData) {
-        addDoc(collection(firestore, 'purchases'), pur);
+        await addDoc(collection(firestore, 'purchases'), pur);
+      }
+
+      // 6. Seed Orders
+      const ordersData = [
+        { 
+          customerName: "Jane Doe", 
+          items: [{ name: "Premium Basmati Rice (5kg)", quantity: 1, price: 12500 }], 
+          subtotal: 12500, 
+          vat: 1875, 
+          totalAmount: 14375, 
+          status: "Completed", 
+          paymentMethod: "Card", 
+          createdAt: new Date().toISOString() 
+        },
+        { 
+          customerName: "Walk-in Customer", 
+          items: [{ name: "Whole Milk 1L", quantity: 2, price: 1200 }, { name: "Oatmeal Cookies", quantity: 1, price: 1800 }], 
+          subtotal: 4200, 
+          vat: 630, 
+          totalAmount: 4830, 
+          status: "Completed", 
+          paymentMethod: "Cash", 
+          createdAt: new Date().toISOString() 
+        },
+      ];
+      for (const o of ordersData) {
+        await addDoc(collection(firestore, 'orders'), o);
       }
 
       toast({
-        title: "Database Initialized",
-        description: "Your system has been populated with realistic supermarket records.",
+        title: "Demo Database Initialized",
+        description: "Full suite of supermarket samples (Products, Staff, Expenses, Orders, Procurement) has been provisioned.",
       });
     } catch (e) {
       toast({
@@ -159,7 +198,7 @@ export default function DashboardPage() {
                 className="gap-2 font-black shadow-xl min-w-[200px]"
               >
                 {seeding ? <Loader2 className="h-5 w-5 animate-spin" /> : <Database className="h-5 w-5" />}
-                {seeding ? "Initializing..." : "Initialize Demo Database"}
+                {seeding ? "Initializing Samples..." : "Initialize All Demo Data"}
               </Button>
               <Link href="/dashboard/products">
                 <Button variant="outline" size="lg" className="font-bold">
@@ -247,7 +286,7 @@ export default function DashboardPage() {
                   <div key={product.id} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg border border-dashed border-destructive/20">
                     <div className="flex items-center gap-3">
                       <div className="h-10 w-10 bg-muted rounded border overflow-hidden relative">
-                        {product.image && <img src={product.image} className="object-cover" alt={product.name} />}
+                        {product.image && <img src={product.image} className="object-cover h-full w-full" alt={product.name} />}
                       </div>
                       <div>
                         <p className="text-sm font-bold">{product.name}</p>

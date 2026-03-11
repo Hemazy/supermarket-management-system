@@ -16,7 +16,6 @@ import {
   Search, 
   Filter, 
   Download, 
-  TrendingDown, 
   Wallet, 
   Calendar as CalendarIcon,
   MoreVertical,
@@ -24,11 +23,12 @@ import {
   Trash2,
   ArrowRight,
   AlertCircle,
-  TrendingUp
+  TrendingUp,
+  Loader2
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { MOCK_EXPENSES, EXPENSE_CATEGORIES } from "@/lib/mock-data";
-import { Expense, ExpenseCategory } from "@/lib/types";
+import { EXPENSE_CATEGORIES } from "@/lib/mock-data";
+import { Expense } from "@/lib/types";
 import { 
   DropdownMenu,
   DropdownMenuContent,
@@ -45,8 +45,14 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
+import { useCollection, useFirestore } from "@/firebase";
+import { collection, doc, deleteDoc, updateDoc } from "firebase/firestore";
 
 export default function ExpensesPage() {
+  const firestore = useFirestore();
+  const expensesQuery = useMemo(() => firestore ? collection(firestore, 'expenses') : null, [firestore]);
+  const { data: expenses, loading } = useCollection<Expense>(expensesQuery);
+
   const [mounted, setMounted] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
@@ -59,14 +65,15 @@ export default function ExpensesPage() {
   }, []);
 
   const filteredExpenses = useMemo(() => {
-    return MOCK_EXPENSES.filter(exp => {
+    if (!expenses) return [];
+    return expenses.filter(exp => {
       const matchesSearch = exp.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                             exp.description?.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesCategory = categoryFilter === "all" || exp.category === categoryFilter;
       const matchesStatus = statusFilter === "all" || exp.status === statusFilter;
       return matchesSearch && matchesCategory && matchesStatus;
-    });
-  }, [searchQuery, categoryFilter, statusFilter]);
+    }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  }, [searchQuery, categoryFilter, statusFilter, expenses]);
 
   const totalExpense = useMemo(() => {
     return filteredExpenses.reduce((sum, exp) => sum + exp.amount, 0);
@@ -76,7 +83,42 @@ export default function ExpensesPage() {
     return Math.min(100, (totalExpense / MONTHLY_BUDGET) * 100);
   }, [totalExpense]);
 
-  if (!mounted) return null;
+  const handleDelete = async (id: string) => {
+    if (!firestore) return;
+    try {
+      await deleteDoc(doc(firestore, 'expenses', id));
+      toast({
+        title: "Record Deleted",
+        description: "Expense record has been voided.",
+      });
+    } catch (e) {
+      toast({
+        title: "Error",
+        variant: "destructive",
+        description: "Could not delete record."
+      });
+    }
+  };
+
+  const toggleStatus = async (expense: Expense) => {
+    if (!firestore) return;
+    const newStatus = expense.status === 'Paid' ? 'Pending' : 'Paid';
+    try {
+      await updateDoc(doc(firestore, 'expenses', expense.id), { status: newStatus });
+      toast({
+        title: "Status Updated",
+        description: `Expense set to ${newStatus}.`,
+      });
+    } catch (e) {
+      toast({
+        title: "Error",
+        variant: "destructive",
+        description: "Update failed."
+      });
+    }
+  };
+
+  if (!mounted || loading) return <div className="flex h-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
 
   return (
     <div className="space-y-6 p-6 pb-24 overflow-y-auto h-full bg-muted/20 animate-in fade-in duration-500">
@@ -98,7 +140,7 @@ export default function ExpensesPage() {
           <CardContent className="p-6">
             <div className="flex justify-between items-start mb-4">
               <div className="space-y-1">
-                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Monthly Budget</p>
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Monthly Consumption</p>
                 <p className="text-3xl font-black font-headline">₦{totalExpense.toLocaleString()}<span className="text-sm font-normal text-muted-foreground"> / ₦{MONTHLY_BUDGET.toLocaleString()}</span></p>
               </div>
               <div className={`p-2 rounded-lg ${budgetUsagePercent > 85 ? 'bg-destructive/10 text-destructive animate-pulse' : 'bg-green-100 text-green-600'}`}>
@@ -111,7 +153,7 @@ export default function ExpensesPage() {
                 <span className={budgetUsagePercent > 85 ? 'text-destructive' : 'text-muted-foreground'}>
                   {budgetUsagePercent.toFixed(1)}% Consumed
                 </span>
-                <span className="text-muted-foreground">Threshold: ₦1,500,000</span>
+                <span className="text-muted-foreground">Budget: ₦1,500,000</span>
               </div>
             </div>
           </CardContent>
@@ -125,7 +167,7 @@ export default function ExpensesPage() {
             <div>
               <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Pending Liabilities</p>
               <p className="text-3xl font-black font-headline text-primary">
-                ₦{MOCK_EXPENSES.filter(e => e.status === 'Pending').reduce((s, e) => s + e.amount, 0).toLocaleString()}
+                ₦{expenses?.filter(e => e.status === 'Pending').reduce((s, e) => s + e.amount, 0).toLocaleString()}
               </p>
               <p className="text-[10px] text-muted-foreground font-medium mt-1">Due within current cycle</p>
             </div>
@@ -208,7 +250,7 @@ export default function ExpensesPage() {
                   <TableCell>
                     <div className="flex flex-col">
                       <span className="font-bold text-foreground group-hover:text-primary transition-colors">{expense.title}</span>
-                      <span className="text-[10px] text-muted-foreground font-mono uppercase">ID: {expense.id}</span>
+                      <span className="text-[10px] text-muted-foreground font-mono uppercase">ID: {expense.id.slice(0, 8)}</span>
                     </div>
                   </TableCell>
                   <TableCell>
@@ -249,10 +291,10 @@ export default function ExpensesPage() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem className="text-destructive font-bold">
+                          <DropdownMenuItem className="text-destructive font-bold" onClick={() => handleDelete(expense.id)}>
                             <Trash2 className="h-4 w-4 mr-2" /> Void Record
                           </DropdownMenuItem>
-                          <DropdownMenuItem className="font-bold">
+                          <DropdownMenuItem className="font-bold" onClick={() => toggleStatus(expense)}>
                             <ArrowRight className="h-4 w-4 mr-2" /> Mark as {expense.status === 'Paid' ? 'Pending' : 'Paid'}
                           </DropdownMenuItem>
                         </DropdownMenuContent>

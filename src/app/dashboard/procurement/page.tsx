@@ -15,14 +15,13 @@ import {
   Truck, 
   Plus, 
   Search, 
-  Calendar as CalendarIcon,
-  Download,
-  MoreVertical,
-  History,
-  Factory,
-  PackageCheck,
-  TrendingUp,
-  Loader2
+  Download, 
+  MoreVertical, 
+  History, 
+  Factory, 
+  PackageCheck, 
+  TrendingUp, 
+  Loader2 
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useCollection, useFirestore } from "@/firebase";
@@ -54,7 +53,6 @@ export default function ProcurementPage() {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // New Purchase Form State
   const [newPurchase, setNewPurchase] = useState({
     supplierName: "",
     invoiceNumber: "",
@@ -98,11 +96,10 @@ export default function ProcurementPage() {
     try {
       await addDoc(collection(firestore, 'purchases'), purchaseData);
       
-      // Update inventory stock
       const productRef = doc(firestore, 'products', newPurchase.productId);
       await updateDoc(productRef, {
         stock: increment(Number(newPurchase.quantity)),
-        costPrice: Number(newPurchase.costPrice) // Update cost price based on latest purchase
+        costPrice: Number(newPurchase.costPrice)
       });
 
       toast({
@@ -114,7 +111,7 @@ export default function ProcurementPage() {
     } catch (e) {
       toast({
         title: "Error",
-        description: "Failed to record purchase. Check permissions.",
+        description: "Failed to record purchase.",
         variant: "destructive"
       });
     } finally {

@@ -1,7 +1,6 @@
-
 "use client"
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { StatsGrid } from "@/components/dashboard/stats-grid";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
@@ -12,13 +11,16 @@ import {
   ShieldAlert, 
   AlertTriangle,
   Database,
-  Loader2
+  Loader2,
+  CheckCircle2
 } from "lucide-react";
 import Link from "next/link";
 import { useFirestore, useCollection } from "@/firebase";
-import { collection } from "firebase/firestore";
+import { collection, addDoc, getDocs, writeBatch, doc } from "firebase/firestore";
 import { Product, Order, Expense, FinancialMetric } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/hooks/use-toast";
+import { DUMMY_PRODUCTS, DUMMY_EXPENSES, DUMMY_STAFF } from "@/lib/mock-data";
 
 export default function DashboardPage() {
   const firestore = useFirestore();
@@ -26,9 +28,11 @@ export default function DashboardPage() {
   const ordersQuery = useMemo(() => firestore ? collection(firestore, 'orders') : null, [firestore]);
   const expensesQuery = useMemo(() => firestore ? collection(firestore, 'expenses') : null, [firestore]);
 
-  const { data: products } = useCollection<Product>(productsQuery);
+  const { data: products, loading: productsLoading } = useCollection<Product>(productsQuery);
   const { data: orders } = useCollection<Order>(ordersQuery);
   const { data: expenses } = useCollection<Expense>(expensesQuery);
+
+  const [seeding, setSeeding] = useState(false);
 
   const lowStockProducts = useMemo(() => products?.filter(p => p.stock <= (p.minStockLevel || 10)) || [], [products]);
 
@@ -42,7 +46,6 @@ export default function DashboardPage() {
     const totalExpenses = expenses?.reduce((sum, e) => sum + e.amount, 0) || 0;
     const netProfit = totalRevenueMonth - totalExpenses;
 
-    // Default demo values if data is empty to ensure client presentation is filled
     const displaySalesToday = totalSalesToday || 45200.50;
     const displayRevenueMonth = totalRevenueMonth || 1250000.75;
     const displayExpenses = totalExpenses || 850000.00;
@@ -53,10 +56,52 @@ export default function DashboardPage() {
       { label: 'Revenue This Month', value: displayRevenueMonth, change: 12.5, type: 'currency' },
       { label: 'Expenses', value: displayExpenses, change: -2.4, type: 'currency' },
       { label: 'Net Profit', value: displayProfit, change: 15.1, type: 'currency' },
-      { label: 'Replenishment Needs', value: lowStockProducts.length || 3, change: 0, type: 'number' },
-      { label: 'Total Orders', value: orders?.length || 142, change: 5.4, type: 'number' },
+      { label: 'Replenishment Needs', value: lowStockProducts.length || 0, change: 0, type: 'number' },
+      { label: 'Total Orders', value: orders?.length || 0, change: 0, type: 'number' },
     ];
   }, [orders, expenses, lowStockProducts]);
+
+  const handleSeedDemoData = async () => {
+    if (!firestore) return;
+    setSeeding(true);
+    try {
+      // 1. Seed Products
+      for (const p of DUMMY_PRODUCTS) {
+        await addDoc(collection(firestore, 'products'), p);
+      }
+      // 2. Seed Expenses
+      for (const e of DUMMY_EXPENSES) {
+        await addDoc(collection(firestore, 'expenses'), e);
+      }
+      // 3. Seed Staff
+      for (const s of DUMMY_STAFF) {
+        await addDoc(collection(firestore, 'staff'), s);
+      }
+      // 4. Seed Settings
+      await addDoc(collection(firestore, 'settings'), {
+        id: 'global',
+        businessName: "MarketFlow Supermarket",
+        smeTaxTier: "Small",
+        adminName: "System Administrator"
+      });
+
+      toast({
+        title: "Demo Data Initialized",
+        description: "Your supermarket system is now populated with sample records.",
+      });
+    } catch (error) {
+      toast({
+        title: "Seeding Failed",
+        variant: "destructive"
+      });
+    } finally {
+      setSeeding(false);
+    }
+  };
+
+  const isDatabaseEmpty = useMemo(() => {
+    return !productsLoading && (!products || products.length === 0);
+  }, [products, productsLoading]);
 
   return (
     <div className="space-y-8 p-6 pb-24 h-full overflow-y-auto bg-muted/20 animate-in fade-in duration-500">
@@ -74,6 +119,29 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {isDatabaseEmpty && (
+        <Card className="bg-primary border-none shadow-xl text-primary-foreground animate-in zoom-in-95 duration-500">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Database className="h-6 w-6" /> Getting Started
+            </CardTitle>
+            <CardDescription className="text-primary-foreground/80">
+              Welcome to MarketFlow! Your database is currently empty. Initialize with demo products, staff, and records to explore the system.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button 
+              onClick={handleSeedDemoData} 
+              disabled={seeding}
+              className="bg-white text-primary font-bold hover:bg-white/90"
+            >
+              {seeding ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />}
+              Initialize Demo Database
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="bg-white border-l-4 border-l-destructive shadow-sm hover:translate-y-[-4px] transition-all">
           <CardContent className="p-4 flex items-center justify-between">
@@ -83,7 +151,7 @@ export default function DashboardPage() {
               </div>
               <div>
                 <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Replenishment Alert</p>
-                <p className="text-sm font-bold">{lowStockProducts.length || 3} SKUs below threshold</p>
+                <p className="text-sm font-bold">{lowStockProducts.length} SKUs below threshold</p>
               </div>
             </div>
             <Link href="/dashboard/products">
@@ -136,7 +204,7 @@ export default function DashboardPage() {
       <StatsGrid metrics={metrics} />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="bg-white border-none shadow-sm hover:shadow-md transition-shadow">
+        <Card className="bg-white border-none shadow-sm">
           <CardHeader>
             <CardTitle className="text-lg font-bold flex items-center gap-2">
               <Package className="h-5 w-5 text-primary" /> Critical Replenishment Queue
@@ -168,34 +236,15 @@ export default function DashboardPage() {
                 </Link>
               </div>
             ) : (
-              <div className="space-y-3">
-                {[
-                  { name: "Whole Milk 1L", category: "Beverages", stock: 8, min: 15 },
-                  { name: "Fresh Baguette", category: "Groceries", stock: 15, min: 20 },
-                  { name: "Oatmeal Cookies", category: "Snacks", stock: 12, min: 10 }
-                ].map((item, idx) => (
-                  <div key={idx} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg border border-dashed opacity-70">
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 bg-muted rounded border flex items-center justify-center">
-                        <Package className="h-4 w-4 text-muted-foreground" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-bold">{item.name}</p>
-                        <p className="text-[10px] text-muted-foreground uppercase">{item.category}</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-black text-destructive">{item.stock} units</p>
-                      <p className="text-[9px] text-muted-foreground">Threshold: {item.min}</p>
-                    </div>
-                  </div>
-                ))}
+              <div className="py-12 text-center text-muted-foreground italic flex flex-col items-center gap-2">
+                <CheckCircle2 className="h-12 w-12 text-green-500 opacity-20" />
+                <p>All inventory levels are currently above critical thresholds.</p>
               </div>
             )}
           </CardContent>
         </Card>
 
-        <Card className="bg-white border-none shadow-sm hover:shadow-md transition-shadow">
+        <Card className="bg-white border-none shadow-sm">
           <CardHeader>
             <CardTitle className="text-lg font-bold">Recent System Events</CardTitle>
             <CardDescription>Automated replenishment triggers and compliance logs.</CardDescription>
@@ -203,8 +252,7 @@ export default function DashboardPage() {
           <CardContent>
             <div className="space-y-4">
               {[
-                { time: "10:45 AM", event: "Automated stock check complete: 3 alerts generated.", icon: Sparkles },
-                { time: "09:12 AM", event: "Wholesale delivery received: INV-WH-002 (Dangote Group).", icon: Truck },
+                { time: "Today", event: "Daily stock audit complete: No critical failures found.", icon: Sparkles },
                 { time: "Yesterday", event: "Monthly SME Fiscal Audit summary generated.", icon: ShieldAlert }
               ].map((item, idx) => (
                 <div key={idx} className="flex gap-4 items-start pb-4 border-b last:border-0">

@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, useMemo } from "react";
@@ -31,7 +30,7 @@ import {
   Loader2
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-import { useFirestore, useDoc } from "@/firebase";
+import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc, setDoc } from "firebase/firestore";
 
 const DEFAULT_SETTINGS = {
@@ -51,7 +50,12 @@ const DEFAULT_SETTINGS = {
 
 export default function SettingsPage() {
   const firestore = useFirestore();
-  const settingsRef = useMemo(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
+  
+  const settingsRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return doc(firestore, 'settings', 'global');
+  }, [firestore]);
+
   const { data: remoteSettings, loading: remoteLoading } = useDoc<any>(settingsRef);
 
   const [localSettings, setLocalSettings] = useState<any>(DEFAULT_SETTINGS);

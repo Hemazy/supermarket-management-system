@@ -1,36 +1,23 @@
-
 "use client"
 
 import { useMemo } from "react";
 import { StatsGrid } from "@/components/dashboard/stats-grid";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
-  AreaChart, 
-  Area, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  Legend
-} from "recharts";
-import { Bell, Package, Receipt, ArrowRight, Sparkles, Truck, ShieldAlert, AlertTriangle } from "lucide-react";
+  Package, 
+  ArrowRight, 
+  Sparkles, 
+  Truck, 
+  ShieldAlert, 
+  AlertTriangle,
+  Database,
+  ArrowUpRight
+} from "lucide-react";
 import Link from "next/link";
 import { useFirestore, useCollection } from "@/firebase";
 import { collection } from "firebase/firestore";
 import { Product, Order, Expense, FinancialMetric } from "@/lib/types";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-
-const CHART_COLORS = [
-  'hsl(var(--chart-1))',
-  'hsl(var(--chart-2))',
-  'hsl(var(--chart-3))',
-  'hsl(var(--chart-4))'
-];
 
 export default function DashboardPage() {
   const firestore = useFirestore();
@@ -38,13 +25,11 @@ export default function DashboardPage() {
   const ordersQuery = useMemo(() => firestore ? collection(firestore, 'orders') : null, [firestore]);
   const expensesQuery = useMemo(() => firestore ? collection(firestore, 'expenses') : null, [firestore]);
 
-  const { data: products } = useCollection<Product>(productsQuery);
-  const { data: orders } = useCollection<Order>(ordersQuery);
-  const { data: expenses } = useCollection<Expense>(expensesQuery);
+  const { data: products, loading: pLoading } = useCollection<Product>(productsQuery);
+  const { data: orders, loading: oLoading } = useCollection<Order>(ordersQuery);
+  const { data: expenses, loading: eLoading } = useCollection<Expense>(expensesQuery);
 
-  const lowStockProducts = useMemo(() => products?.filter(p => p.stock <= p.minStockLevel) || [], [products]);
-  const pendingOrdersCount = useMemo(() => orders?.filter(o => o.status === 'Pending').length || 0, [orders]);
-  const pendingExpensesCount = useMemo(() => expenses?.filter(e => e.status === 'Pending').length || 0, [expenses]);
+  const lowStockProducts = useMemo(() => products?.filter(p => p.stock <= (p.minStockLevel || 10)) || [], [products]);
 
   const metrics: FinancialMetric[] = useMemo(() => {
     const totalSalesToday = orders?.filter(o => {
@@ -66,14 +51,21 @@ export default function DashboardPage() {
     ];
   }, [orders, expenses, lowStockProducts]);
 
+  const isDatabaseEmpty = useMemo(() => {
+    return !pLoading && !oLoading && !eLoading && 
+           (!products || products.length === 0) && 
+           (!orders || orders.length === 0) && 
+           (!expenses || expenses.length === 0);
+  }, [products, orders, expenses, pLoading, oLoading, eLoading]);
+
   return (
     <div className="space-y-8 p-6 pb-24 h-full overflow-y-auto bg-muted/20 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-headline font-bold text-primary">Supermarket Control Center</h1>
+          <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Supermarket Control Center</h1>
           <p className="text-muted-foreground font-body">Integrated inventory monitoring and wholesale procurement portal.</p>
         </div>
-        <div className="flex items-center gap-2 px-3 py-1 rounded-full border bg-background text-primary text-xs font-bold">
+        <div className="flex items-center gap-2 px-3 py-1 rounded-full border bg-background text-primary text-xs font-bold shadow-sm">
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
@@ -81,6 +73,27 @@ export default function DashboardPage() {
           System Live
         </div>
       </div>
+
+      {isDatabaseEmpty && (
+        <Card className="bg-primary/5 border-primary/20 border-dashed border-2 shadow-none animate-in zoom-in-95 duration-700">
+          <CardContent className="p-8 flex flex-col items-center text-center space-y-4">
+            <div className="p-4 bg-primary/10 rounded-full text-primary">
+              <Database className="h-10 w-10" />
+            </div>
+            <div className="max-w-md space-y-2">
+              <h2 className="text-xl font-bold font-headline">Get Started with MarketFlow</h2>
+              <p className="text-sm text-muted-foreground">
+                Your database is currently empty. You can start by adding products manually or use our developer tools to seed sample data for a quick walkthrough.
+              </p>
+            </div>
+            <Link href="/dashboard/settings">
+              <Button className="gap-2 font-bold shadow-lg">
+                Go to Database Tools <ArrowUpRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="bg-white border-l-4 border-l-destructive shadow-sm hover:translate-y-[-4px] transition-all">
@@ -158,7 +171,7 @@ export default function DashboardPage() {
                   <div key={product.id} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg border border-dashed border-destructive/20">
                     <div className="flex items-center gap-3">
                       <div className="h-10 w-10 bg-muted rounded border overflow-hidden relative">
-                        {product.image && <img src={product.image} className="object-cover" />}
+                        {product.image && <img src={product.image} className="object-cover" alt={product.name} />}
                       </div>
                       <div>
                         <p className="text-sm font-bold">{product.name}</p>

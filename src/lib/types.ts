@@ -1,3 +1,4 @@
+
 export type ProductCategory = 'Beverages' | 'Snacks' | 'Household items' | 'Groceries';
 
 export interface Product {
@@ -36,6 +37,23 @@ export interface Order {
   createdAt: string;
 }
 
+export interface PurchaseItem {
+  productId: string;
+  name: string;
+  quantity: number;
+  costPrice: number;
+}
+
+export interface Purchase {
+  id: string;
+  supplierName: string;
+  invoiceNumber?: string;
+  items: PurchaseItem[];
+  totalCost: number;
+  date: string;
+  status: 'Received' | 'Ordered' | 'Cancelled';
+}
+
 export type UserRole = 'Admin' | 'Manager' | 'Cashier' | 'Staff' | 'Customer';
 
 export interface User {
@@ -66,3 +84,5 @@ export interface Expense {
   description?: string;
   status: 'Paid' | 'Pending';
 }
+
+export type SMETaxTier = 'Small' | 'Medium' | 'Large';

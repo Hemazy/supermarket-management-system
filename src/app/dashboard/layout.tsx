@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useSession } from "@/lib/store";
@@ -15,7 +16,8 @@ import {
   LogOut,
   Bell,
   Receipt,
-  Loader2
+  Truck,
+  ShieldAlert
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -65,7 +67,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     if (saved) setDismissedCount(parseInt(saved));
   }, []);
 
-  // Apply Theme from Settings
   useEffect(() => {
     if (settings?.theme === 'dark') {
       document.documentElement.classList.add('dark');
@@ -89,6 +90,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { name: 'Overview', href: '/dashboard', icon: LayoutDashboard },
     { name: 'Products', href: '/dashboard/products', icon: Package },
     { name: 'Orders', href: '/dashboard/orders', icon: ClipboardList },
+    { name: 'Procurement', href: '/dashboard/procurement', icon: Truck },
     { name: 'Expenses', href: '/dashboard/expenses', icon: Receipt },
     { name: 'Analytics', href: '/dashboard/analytics', icon: BarChart3 },
     { name: 'Staff', href: '/dashboard/staff', icon: Users },
@@ -172,7 +174,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <Separator orientation="vertical" className="h-4" />
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-bold text-primary">Admin Portal</h2>
-                <Badge variant="outline" className="text-[9px] uppercase tracking-tighter bg-primary/5 text-primary border-primary/10">v4.2 Stable</Badge>
+                <Badge variant="outline" className="text-[9px] uppercase tracking-tighter bg-primary/5 text-primary border-primary/10">v4.3 Fiscal</Badge>
               </div>
             </div>
             <div className="flex items-center gap-4">

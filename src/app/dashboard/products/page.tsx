@@ -1,7 +1,6 @@
-
 "use client"
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { ProductDialog } from "@/components/inventory/product-dialog";
 import { 
   Table, 
@@ -13,7 +12,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button as UIButton } from "@/components/ui/button";
-import { Edit2, Trash2, Search, AlertTriangle, ArrowUpCircle, Loader2, Package, TrendingUp } from "lucide-react";
+import { Edit2, Trash2, Search, AlertTriangle, ArrowUpCircle, Package, TrendingUp } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Product } from "@/lib/types";
 import Image from "next/image";
@@ -30,21 +29,16 @@ import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useCollection, useFirestore } from "@/firebase";
-import { collection, doc, updateDoc, deleteDoc } from "firebase/firestore";
+import { DUMMY_PRODUCTS } from "@/lib/mock-data";
 
 export default function ProductsPage() {
-  const firestore = useFirestore();
-  const productsQuery = useMemo(() => firestore ? collection(firestore, 'products') : null, [firestore]);
-  const { data: products, loading: productsLoading } = useCollection<Product>(productsQuery);
-
+  const [products, setProducts] = useState<Product[]>(DUMMY_PRODUCTS);
   const [searchQuery, setSearchQuery] = useState("");
   const [viewFilter, setViewFilter] = useState("all");
   const [restockProduct, setRestockProduct] = useState<Product | null>(null);
   const [restockAmount, setRestockAmount] = useState("");
 
   const filteredProducts = useMemo(() => {
-    if (!products) return [];
     return products.filter(p => {
       const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                             p.category.toLowerCase().includes(searchQuery.toLowerCase());
@@ -57,45 +51,34 @@ export default function ProductsPage() {
   }, [searchQuery, viewFilter, products]);
 
   const inventoryStats = useMemo(() => {
-    if (!products) return { totalItems: 0, lowStockItems: 0, totalValue: 0 };
     const totalItems = products.length;
     const lowStockItems = products.filter(p => p.stock <= p.minStockLevel).length;
     const totalValue = products.reduce((acc, p) => acc + (p.stock * p.costPrice), 0);
     return { totalItems, lowStockItems, totalValue };
   }, [products]);
 
-  const handleRestock = async () => {
-    if (!restockProduct || !restockAmount || !firestore) return;
+  const handleRestock = () => {
+    if (!restockProduct || !restockAmount) return;
     
-    const productRef = doc(firestore, 'products', restockProduct.id);
-    const newStock = restockProduct.stock + Number(restockAmount);
-    
-    updateDoc(productRef, { stock: newStock });
+    setProducts(prev => prev.map(p => 
+      p.id === restockProduct.id ? { ...p, stock: p.stock + Number(restockAmount) } : p
+    ));
     
     toast({
-      title: "Inventory Restocked",
+      title: "Inventory Restocked (Demo)",
       description: `Added ${restockAmount} units to ${restockProduct.name}.`,
     });
     setRestockProduct(null);
     setRestockAmount("");
   };
 
-  const handleDelete = async (id: string) => {
-    if (!firestore) return;
-    deleteDoc(doc(firestore, 'products', id));
+  const handleDelete = (id: string) => {
+    setProducts(prev => prev.filter(p => p.id !== id));
     toast({
-      title: "Product Deleted",
+      title: "Product Deleted (Demo)",
       description: "Item has been removed from the catalog."
     });
   };
-
-  if (productsLoading) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6 p-6 pb-20 overflow-y-auto h-full bg-muted/20 animate-in fade-in duration-500">

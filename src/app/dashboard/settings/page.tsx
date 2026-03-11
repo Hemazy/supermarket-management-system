@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { 
   Card, 
   CardContent, 
@@ -26,12 +26,9 @@ import {
   Package, 
   Settings as SettingsIcon,
   Save,
-  Scale,
-  Loader2
+  Scale
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
-import { doc, setDoc } from "firebase/firestore";
 
 const DEFAULT_SETTINGS = {
   adminName: 'System Administrator',
@@ -42,62 +39,25 @@ const DEFAULT_SETTINGS = {
   vatRate: '15.0',
   tin: 'TIN-12345678-001',
   autoTax: true,
-  smeTaxTier: 'Small',
+  smeTaxTier: 'Medium',
   replenishmentBuffer: 10,
   theme: 'light',
   timezone: 'wat'
 };
 
 export default function SettingsPage() {
-  const firestore = useFirestore();
-  
-  const settingsRef = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return doc(firestore, 'settings', 'global');
-  }, [firestore]);
-
-  const { data: remoteSettings, loading: remoteLoading } = useDoc<any>(settingsRef);
-
   const [localSettings, setLocalSettings] = useState<any>(DEFAULT_SETTINGS);
   const [mounted, setMounted] = useState(false);
-  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  useEffect(() => {
-    if (remoteSettings) {
-      setLocalSettings((prev: any) => ({ ...prev, ...remoteSettings }));
-    }
-  }, [remoteSettings]);
-
-  useEffect(() => {
-    if (localSettings.theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  }, [localSettings.theme]);
-
-  const handleSave = async (section: string) => {
-    if (!firestore || !settingsRef) return;
-
-    setSaving(true);
-    try {
-      await setDoc(settingsRef, localSettings, { merge: true });
-      toast({
-        title: "Settings Synchronized",
-        description: `Your ${section} preferences have been saved to the cloud.`,
-      });
-    } catch (error) {
-      toast({
-        title: "Cloud Sync Failed",
-        variant: "destructive"
-      });
-    } finally {
-      setSaving(false);
-    }
+  const handleSave = (section: string) => {
+    toast({
+      title: "Settings Saved (Demo)",
+      description: `Your ${section} preferences have been updated locally.`,
+    });
   };
 
   const updateSetting = (key: string, value: any) => {
@@ -113,7 +73,6 @@ export default function SettingsPage() {
           <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">System Command Center</h1>
           <p className="text-muted-foreground font-body text-sm">Configure SME fiscal policies, replenishment buffers, and global parameters.</p>
         </div>
-        {remoteLoading && <Loader2 className="h-5 w-5 animate-spin text-primary" />}
       </div>
 
       <div className="flex-1 overflow-hidden p-6">
@@ -183,8 +142,8 @@ export default function SettingsPage() {
                   </div>
                 </CardContent>
                 <CardFooter className="bg-muted/20 border-t p-4 flex justify-end">
-                  <Button className="gap-2 font-bold" onClick={() => handleSave('Fiscal')} disabled={saving}>
-                    {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Commit Fiscal Logic
+                  <Button className="gap-2 font-bold" onClick={() => handleSave('Fiscal')}>
+                    <Save className="h-4 w-4" /> Commit Fiscal Logic
                   </Button>
                 </CardFooter>
               </Card>
@@ -211,7 +170,7 @@ export default function SettingsPage() {
                   </div>
                 </CardContent>
                 <CardFooter className="bg-muted/20 border-t p-4 flex justify-end">
-                  <Button className="gap-2 font-bold" onClick={() => handleSave('Inventory')} disabled={saving}>
+                  <Button className="gap-2 font-bold" onClick={() => handleSave('Inventory')}>
                     <Save className="h-4 w-4" /> Save Strategy
                   </Button>
                 </CardFooter>

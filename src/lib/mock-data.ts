@@ -1,11 +1,12 @@
-import { Product, Order, User, Expense, ExpenseCategory } from './types';
+import { Product, Order, User, Expense, ExpenseCategory, Purchase } from './types';
 
 export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
   'Salaries', 'Utilities', 'Delivery', 'Packaging', 'Maintenance', 'Marketing', 'Others'
 ];
 
-export const DUMMY_PRODUCTS: Partial<Product>[] = [
+export const DUMMY_PRODUCTS: Product[] = [
   {
+    id: "prod-1",
     name: "Premium Basmati Rice 5kg",
     category: "Groceries",
     price: 12500,
@@ -17,6 +18,7 @@ export const DUMMY_PRODUCTS: Partial<Product>[] = [
     taglines: ["Pure Aroma", "Long Grain", "Chef's Choice"]
   },
   {
+    id: "prod-2",
     name: "Whole Milk 1L",
     category: "Beverages",
     price: 1200,
@@ -28,6 +30,7 @@ export const DUMMY_PRODUCTS: Partial<Product>[] = [
     taglines: ["Fresh Daily", "Rich in Calcium"]
   },
   {
+    id: "prod-3",
     name: "Oatmeal Cookies",
     category: "Snacks",
     price: 2500,
@@ -39,6 +42,7 @@ export const DUMMY_PRODUCTS: Partial<Product>[] = [
     taglines: ["Healthy Snack", "Homemade Taste"]
   },
   {
+    id: "prod-4",
     name: "Dish Soap 500ml",
     category: "Household items",
     price: 1800,
@@ -50,6 +54,7 @@ export const DUMMY_PRODUCTS: Partial<Product>[] = [
     taglines: ["Lemon Fresh", "Ultra Concentrated"]
   },
   {
+    id: "prod-5",
     name: "Fresh Baguette",
     category: "Groceries",
     price: 800,
@@ -62,14 +67,53 @@ export const DUMMY_PRODUCTS: Partial<Product>[] = [
   }
 ];
 
-export const DUMMY_EXPENSES: Partial<Expense>[] = [
-  { title: "Monthly Rent", amount: 450000, category: "Others", date: new Date().toISOString().split('T')[0], status: "Paid", description: "Main store location rent" },
-  { title: "Electricity Bill", amount: 85000, category: "Utilities", date: new Date().toISOString().split('T')[0], status: "Paid", description: "PHCN monthly charge" },
-  { title: "Staff Salaries", amount: 650000, category: "Salaries", date: new Date().toISOString().split('T')[0], status: "Pending", description: "Monthly payroll for 5 staff" }
+export const DUMMY_EXPENSES: Expense[] = [
+  { id: "exp-1", title: "Main Store Rent", amount: 450000, category: "Others", date: "2024-03-01", status: "Paid", description: "Monthly lease for main sector" },
+  { id: "exp-2", title: "Utility - Power", amount: 85000, category: "Utilities", date: "2024-03-05", status: "Paid", description: "PHCN commercial tariff" },
+  { id: "exp-3", title: "Staff Payroll", amount: 650000, category: "Salaries", date: "2024-03-25", status: "Pending", description: "March salary batch" },
+  { id: "exp-4", title: "Packaging Supply", amount: 45000, category: "Packaging", date: "2024-03-10", status: "Paid" }
 ];
 
-export const DUMMY_STAFF: Partial<User>[] = [
-  { name: "Chidi Okafor", email: "chidi@marketflow.com", role: "Manager", status: "Active", joinedDate: "2024-01-15" },
-  { name: "Fatima Yusuf", email: "fatima@marketflow.com", role: "Cashier", status: "Active", joinedDate: "2024-02-10" },
-  { name: "John Doe", email: "john@marketflow.com", role: "Staff", status: "Active", joinedDate: "2024-03-01" }
+export const DUMMY_STAFF: User[] = [
+  { id: "staff-1", name: "Chidi Okafor", email: "chidi@marketflow.com", role: "Manager", status: "Active", joinedDate: "2024-01-15" },
+  { id: "staff-2", name: "Fatima Yusuf", email: "fatima@marketflow.com", role: "Cashier", status: "Active", joinedDate: "2024-02-10" },
+  { id: "staff-3", name: "John Doe", email: "john@marketflow.com", role: "Staff", status: "Active", joinedDate: "2024-03-01" },
+  { id: "staff-4", name: "Sarah Smith", email: "sarah@marketflow.com", role: "Admin", status: "Active", joinedDate: "2023-11-20" }
+];
+
+export const DUMMY_ORDERS: Order[] = [
+  {
+    id: "ord-9921",
+    customerName: "Alice Johnson",
+    items: [{ productId: "prod-1", name: "Premium Basmati Rice", quantity: 2, price: 12500 }],
+    subtotal: 25000,
+    vat: 3750,
+    totalAmount: 28750,
+    status: "Completed",
+    paymentMethod: "Card",
+    createdAt: "2024-03-10T14:30:00Z"
+  },
+  {
+    id: "ord-9922",
+    customerName: "Bob Williams",
+    items: [{ productId: "prod-2", name: "Whole Milk 1L", quantity: 5, price: 1200 }],
+    subtotal: 6000,
+    vat: 900,
+    totalAmount: 6900,
+    status: "Pending",
+    paymentMethod: "Cash",
+    createdAt: "2024-03-11T09:15:00Z"
+  }
+];
+
+export const DUMMY_PURCHASES: Purchase[] = [
+  {
+    id: "pur-1",
+    supplierName: "Unilever PLC",
+    invoiceNumber: "INV-UNI-001",
+    items: [{ productId: "prod-4", name: "Dish Soap 500ml", quantity: 100, costPrice: 1100 }],
+    totalCost: 110000,
+    date: "2024-03-01",
+    status: "Received"
+  }
 ];

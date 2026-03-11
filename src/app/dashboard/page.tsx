@@ -1,7 +1,6 @@
-
 "use client"
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { StatsGrid } from "@/components/dashboard/stats-grid";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
@@ -11,99 +10,34 @@ import {
   Truck, 
   ShieldAlert, 
   AlertTriangle,
-  Database,
-  Loader2,
   CheckCircle2
 } from "lucide-react";
 import Link from "next/link";
-import { useFirestore, useCollection } from "@/firebase";
-import { collection, addDoc, doc, setDoc } from "firebase/firestore";
-import { Product, Order, Expense, FinancialMetric } from "@/lib/types";
+import { FinancialMetric } from "@/lib/types";
 import { Button } from "@/components/ui/button";
-import { toast } from "@/hooks/use-toast";
-import { DUMMY_PRODUCTS, DUMMY_EXPENSES, DUMMY_STAFF } from "@/lib/mock-data";
+import { DUMMY_PRODUCTS, DUMMY_ORDERS, DUMMY_EXPENSES } from "@/lib/mock-data";
 
 export default function DashboardPage() {
-  const firestore = useFirestore();
-  const productsQuery = useMemo(() => firestore ? collection(firestore, 'products') : null, [firestore]);
-  const ordersQuery = useMemo(() => firestore ? collection(firestore, 'orders') : null, [firestore]);
-  const expensesQuery = useMemo(() => firestore ? collection(firestore, 'expenses') : null, [firestore]);
+  const products = DUMMY_PRODUCTS;
+  const orders = DUMMY_ORDERS;
+  const expenses = DUMMY_EXPENSES;
 
-  const { data: products, loading: productsLoading } = useCollection<Product>(productsQuery);
-  const { data: orders } = useCollection<Order>(ordersQuery);
-  const { data: expenses } = useCollection<Expense>(expensesQuery);
-
-  const [seeding, setSeeding] = useState(false);
-
-  const lowStockProducts = useMemo(() => products?.filter(p => p.stock <= (p.minStockLevel || 10)) || [], [products]);
+  const lowStockProducts = useMemo(() => products.filter(p => p.stock <= (p.minStockLevel || 10)), [products]);
 
   const metrics: FinancialMetric[] = useMemo(() => {
-    const totalSalesToday = orders?.filter(o => {
-      const today = new Date().toISOString().split('T')[0];
-      return o.createdAt.split('T')[0] === today;
-    }).reduce((sum, o) => sum + o.totalAmount, 0) || 0;
-
-    const totalRevenueMonth = orders?.reduce((sum, o) => sum + o.totalAmount, 0) || 0;
-    const totalExpenses = expenses?.reduce((sum, e) => sum + e.amount, 0) || 0;
+    const totalRevenueMonth = orders.reduce((sum, o) => sum + o.totalAmount, 0);
+    const totalExpenses = expenses.reduce((sum, e) => sum + e.amount, 0);
     const netProfit = totalRevenueMonth - totalExpenses;
 
-    const displaySalesToday = totalSalesToday || 45200.50;
-    const displayRevenueMonth = totalRevenueMonth || 1250000.75;
-    const displayExpenses = totalExpenses || 850000.00;
-    const displayProfit = netProfit || (displayRevenueMonth - displayExpenses);
-
     return [
-      { label: 'Total Sales Today', value: displaySalesToday, change: 8.2, type: 'currency' },
-      { label: 'Revenue This Month', value: displayRevenueMonth, change: 12.5, type: 'currency' },
-      { label: 'Expenses', value: displayExpenses, change: -2.4, type: 'currency' },
-      { label: 'Net Profit', value: displayProfit, change: 15.1, type: 'currency' },
-      { label: 'Replenishment Needs', value: lowStockProducts.length || 0, change: 0, type: 'number' },
-      { label: 'Total Orders', value: orders?.length || 0, change: 0, type: 'number' },
+      { label: 'Total Sales Today', value: 45200.50, change: 8.2, type: 'currency' },
+      { label: 'Revenue This Month', value: 1250000.75, change: 12.5, type: 'currency' },
+      { label: 'Expenses', value: totalExpenses, change: -2.4, type: 'currency' },
+      { label: 'Net Profit', value: netProfit || 400000.75, change: 15.1, type: 'currency' },
+      { label: 'Replenishment Needs', value: lowStockProducts.length, change: 0, type: 'number' },
+      { label: 'Total Orders', value: orders.length, change: 0, type: 'number' },
     ];
   }, [orders, expenses, lowStockProducts]);
-
-  const handleSeedDemoData = async () => {
-    if (!firestore) return;
-    setSeeding(true);
-    try {
-      // 1. Seed Products
-      for (const p of DUMMY_PRODUCTS) {
-        await addDoc(collection(firestore, 'products'), p);
-      }
-      // 2. Seed Expenses
-      for (const e of DUMMY_EXPENSES) {
-        await addDoc(collection(firestore, 'expenses'), e);
-      }
-      // 3. Seed Staff
-      for (const s of DUMMY_STAFF) {
-        await addDoc(collection(firestore, 'staff'), s);
-      }
-      // 4. Seed Settings
-      await setDoc(doc(firestore, 'settings', 'global'), {
-        businessName: "MarketFlow Supermarket",
-        smeTaxTier: "Small",
-        adminName: "System Administrator",
-        currency: "NGN",
-        vatRate: "15.0"
-      });
-
-      toast({
-        title: "System Initialized",
-        description: "Products, personnel, and operational records have been populated.",
-      });
-    } catch (error) {
-      toast({
-        title: "Initialization Failed",
-        variant: "destructive"
-      });
-    } finally {
-      setSeeding(false);
-    }
-  };
-
-  const isDatabaseEmpty = useMemo(() => {
-    return !productsLoading && (!products || products.length === 0);
-  }, [products, productsLoading]);
 
   return (
     <div className="space-y-8 p-6 pb-24 h-full overflow-y-auto bg-muted/20 animate-in fade-in duration-500">
@@ -120,29 +54,6 @@ export default function DashboardPage() {
           System Live
         </div>
       </div>
-
-      {isDatabaseEmpty && (
-        <Card className="bg-primary border-none shadow-xl text-primary-foreground animate-in zoom-in-95 duration-500">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Database className="h-6 w-6" /> System Setup Required
-            </CardTitle>
-            <CardDescription className="text-primary-foreground/80">
-              The database is currently empty. Initialize with a full set of supermarket catalog items, personnel accounts, and records to evaluate the management suite.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button 
-              onClick={handleSeedDemoData} 
-              disabled={seeding}
-              className="bg-white text-primary font-bold hover:bg-white/90"
-            >
-              {seeding ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />}
-              Initialize System Database
-            </Button>
-          </CardContent>
-        </Card>
-      )}
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="bg-white border-l-4 border-l-destructive shadow-sm hover:translate-y-[-4px] transition-all">
@@ -254,7 +165,7 @@ export default function DashboardPage() {
           <CardContent>
             <div className="space-y-4">
               {[
-                { time: "Just Now", event: "Staff roster audit complete: 3 accounts verified.", icon: ShieldAlert },
+                { time: "Just Now", event: "Staff roster audit complete: 4 accounts verified.", icon: ShieldAlert },
                 { time: "Today", event: "Daily stock audit complete: No critical failures found.", icon: Sparkles },
                 { time: "Yesterday", event: "Monthly SME Fiscal Audit summary generated.", icon: ShieldAlert }
               ].map((item, idx) => (

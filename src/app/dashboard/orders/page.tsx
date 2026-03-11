@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { 
   Table, 
   TableBody, 
@@ -16,7 +16,6 @@ import {
   CheckCircle2, 
   XCircle, 
   Search, 
-  Filter, 
   Printer, 
   Calendar as CalendarIcon,
   Download,
@@ -27,8 +26,7 @@ import {
   Receipt as ReceiptIcon,
   TrendingUp,
   Percent,
-  Calculator,
-  Loader2
+  Calculator
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Order, OrderStatus, PaymentMethod } from "@/lib/types";
@@ -61,8 +59,7 @@ import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { format, isWithinInterval, startOfDay, endOfDay } from "date-fns";
-import { useCollection, useFirestore } from "@/firebase";
-import { collection, doc, updateDoc } from "firebase/firestore";
+import { DUMMY_ORDERS } from "@/lib/mock-data";
 
 const getStatusColor = (status: OrderStatus) => {
   switch (status) {
@@ -85,10 +82,7 @@ const getPaymentIcon = (method?: PaymentMethod) => {
 };
 
 export default function OrdersPage() {
-  const firestore = useFirestore();
-  const ordersQuery = useMemo(() => firestore ? collection(firestore, 'orders') : null, [firestore]);
-  const { data: orders, loading } = useCollection<Order>(ordersQuery);
-
+  const [orders, setOrders] = useState<Order[]>(DUMMY_ORDERS);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [paymentFilter, setPaymentFilter] = useState<string>("all");
@@ -99,14 +93,8 @@ export default function OrdersPage() {
   
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const filteredOrders = useMemo(() => {
-    if (!orders) return [];
     return orders.filter(order => {
       const orderDate = new Date(order.createdAt);
       
@@ -145,30 +133,13 @@ export default function OrdersPage() {
     setIsDetailsOpen(true);
   };
 
-  const handlePrint = () => {
-    window.print();
+  const updateStatus = (orderId: string, newStatus: OrderStatus) => {
+    setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: newStatus } : o));
+    toast({
+      title: "Status Updated (Demo)",
+      description: `Order ${orderId} is now ${newStatus}.`,
+    });
   };
-
-  const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
-    if (!firestore) return;
-    try {
-      await updateDoc(doc(firestore, 'orders', orderId), { status: newStatus });
-      toast({
-        title: "Status Updated",
-        description: `Order ${orderId} is now ${newStatus}.`,
-      });
-    } catch (e) {
-      toast({
-        title: "Error",
-        description: "Failed to update order status.",
-        variant: "destructive"
-      });
-    }
-  };
-
-  if (loading) {
-    return <div className="flex h-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
-  }
 
   return (
     <div className="space-y-6 p-6 pb-20 overflow-y-auto h-full bg-muted/20 animate-in fade-in duration-500">
@@ -181,7 +152,7 @@ export default function OrdersPage() {
           <Button variant="outline" className="gap-2 bg-white hover:scale-105 transition-transform" onClick={() => toast({ title: "Export Started", description: "CSV report is being generated." })}>
             <Download className="h-4 w-4" /> Export CSV
           </Button>
-          <Button variant="default" className="gap-2 font-bold hover:scale-105 transition-transform" onClick={handlePrint}>
+          <Button variant="default" className="gap-2 font-bold hover:scale-105 transition-transform" onClick={() => window.print()}>
             <Printer className="h-4 w-4" /> Daily Summary
           </Button>
         </div>
@@ -332,9 +303,9 @@ export default function OrdersPage() {
                   </TableCell>
                   <TableCell>
                     <div className="text-xs font-medium">
-                      {mounted ? format(new Date(order.createdAt), "dd MMM yyyy") : '...'}
+                      {format(new Date(order.createdAt), "dd MMM yyyy")}
                       <span className="block text-[10px] text-muted-foreground opacity-60">
-                        {mounted ? format(new Date(order.createdAt), "hh:mm a") : '...'}
+                        {format(new Date(order.createdAt), "hh:mm a")}
                       </span>
                     </div>
                   </TableCell>
@@ -472,7 +443,7 @@ export default function OrdersPage() {
           )}
 
           <DialogFooter className="p-4 bg-muted/30 border-t flex flex-row gap-2">
-            <Button variant="outline" className="flex-1 gap-2 font-bold transition-all hover:scale-105" onClick={handlePrint}>
+            <Button variant="outline" className="flex-1 gap-2 font-bold transition-all hover:scale-105" onClick={() => window.print()}>
               <Printer className="h-4 w-4" /> Print
             </Button>
             <Button className="flex-1 font-bold transition-all hover:scale-105" onClick={() => setIsDetailsOpen(false)}>Close</Button>

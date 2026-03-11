@@ -1,7 +1,6 @@
-
 "use client"
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { StaffDialog } from "@/components/staff/staff-dialog";
 import { 
   Table, 
@@ -22,8 +21,7 @@ import {
   Trash2,
   Key,
   ShieldAlert,
-  CalendarDays,
-  Loader2
+  CalendarDays
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { User, UserRole } from "@/lib/types";
@@ -37,8 +35,7 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import { format } from "date-fns";
-import { useCollection, useFirestore } from "@/firebase";
-import { collection, doc, deleteDoc } from "firebase/firestore";
+import { DUMMY_STAFF } from "@/lib/mock-data";
 
 const getRoleColor = (role: UserRole) => {
   switch (role) {
@@ -50,15 +47,11 @@ const getRoleColor = (role: UserRole) => {
 };
 
 export default function StaffPage() {
-  const firestore = useFirestore();
-  const staffQuery = useMemo(() => firestore ? collection(firestore, 'staff') : null, [firestore]);
-  const { data: staff, loading } = useCollection<User>(staffQuery);
-
+  const [staff, setStaff] = useState<User[]>(DUMMY_STAFF);
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
 
   const filteredStaff = useMemo(() => {
-    if (!staff) return [];
     return staff.filter(s => {
       const matchesSearch = s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                             s.email.toLowerCase().includes(searchQuery.toLowerCase());
@@ -68,7 +61,6 @@ export default function StaffPage() {
   }, [searchQuery, roleFilter, staff]);
 
   const stats = useMemo(() => {
-    if (!staff) return { active: 0, managers: 0, cashiers: 0, inactive: 0 };
     return {
       active: staff.filter(s => s.status === 'Active').length,
       managers: staff.filter(s => s.role === 'Manager').length,
@@ -77,30 +69,13 @@ export default function StaffPage() {
     };
   }, [staff]);
 
-  const handleDelete = async (id: string) => {
-    if (!firestore) return;
-    try {
-      await deleteDoc(doc(firestore, 'staff', id));
-      toast({
-        title: "Account Terminated",
-        description: "Staff record has been removed from the system.",
-      });
-    } catch (e) {
-      toast({
-        title: "Deletion Failed",
-        description: "Could not remove staff record.",
-        variant: "destructive"
-      });
-    }
+  const handleDelete = (id: string) => {
+    setStaff(prev => prev.filter(s => s.id !== id));
+    toast({
+      title: "Account Terminated (Demo)",
+      description: "Staff record has been removed from the system.",
+    });
   };
-
-  if (loading) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6 p-6 pb-24 overflow-y-auto h-full bg-muted/20 animate-in fade-in duration-500">
@@ -211,14 +186,6 @@ export default function StaffPage() {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <StaffDialog 
-                        staff={s} 
-                        trigger={
-                          <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted">
-                            <Edit2 className="h-4 w-4" />
-                          </Button>
-                        }
-                      />
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted">

@@ -25,10 +25,8 @@ import {
 import { toast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useFirestore, useDoc, useCollection } from "@/firebase";
-import { doc, collection } from "firebase/firestore";
-import { Order, Expense } from "@/lib/types";
 import { format } from "date-fns";
+import { DUMMY_ORDERS, DUMMY_EXPENSES } from "@/lib/mock-data";
 
 const SAMPLE_CHART_DATA = [
   { date: "01 Mar", amount: 45000 },
@@ -41,53 +39,32 @@ const SAMPLE_CHART_DATA = [
 ];
 
 export default function AnalyticsPage() {
-  const firestore = useFirestore();
-  const settingsRef = useMemo(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
-  const ordersQuery = useMemo(() => firestore ? collection(firestore, 'orders') : null, [firestore]);
-  const expensesQuery = useMemo(() => firestore ? collection(firestore, 'expenses') : null, [firestore]);
-
-  const { data: settings } = useDoc<any>(settingsRef);
-  const { data: orders } = useCollection<Order>(ordersQuery);
-  const { data: expenses } = useCollection<Expense>(expensesQuery);
+  const orders = DUMMY_ORDERS;
+  const expenses = DUMMY_EXPENSES;
 
   const [aiSummary, setAiSummary] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const financialStats = useMemo(() => {
-    const revenue = orders?.reduce((acc, o) => acc + o.totalAmount, 0) || 1250000;
-    const opEx = expenses?.reduce((acc, e) => acc + e.amount, 0) || 850000;
+    const revenue = 1250000;
+    const opEx = expenses.reduce((acc, e) => acc + e.amount, 0) || 850000;
     const netProfit = Math.max(0, revenue - opEx);
 
-    let taxRate = 0;
-    let tier = 'Small';
-
-    if (revenue >= 100000000) {
-      taxRate = 0.30;
-      tier = 'Large';
-    } else if (revenue >= 25000000) {
-      taxRate = 0.20;
-      tier = 'Medium';
-    }
-
-    const activeTier = settings?.smeTaxTier || tier;
-    const finalTaxRate = activeTier === 'Large' ? 0.30 : activeTier === 'Medium' ? 0.20 : 0;
+    let taxRate = 0.20; // Medium SME Tier for Demo
+    let tier = 'Medium';
 
     return {
       revenue,
       expenses: opEx,
       netProfit,
-      tax: netProfit * finalTaxRate,
-      tier: activeTier
+      tax: netProfit * taxRate,
+      tier: tier
     };
-  }, [orders, expenses, settings]);
+  }, [expenses]);
 
   const chartData = useMemo(() => {
-    if (!orders || orders.length === 0) return SAMPLE_CHART_DATA;
-    return orders.map(o => ({ 
-      date: format(new Date(o.createdAt), "dd MMM"), 
-      amount: o.totalAmount 
-    })).sort((a, b) => a.date.localeCompare(b.date));
-  }, [orders]);
+    return SAMPLE_CHART_DATA;
+  }, []);
 
   const generateSummary = async () => {
     setLoading(true);

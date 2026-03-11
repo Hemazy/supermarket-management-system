@@ -20,12 +20,9 @@ import {
   History, 
   Factory, 
   PackageCheck, 
-  TrendingUp, 
-  Loader2 
+  TrendingUp
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { useCollection, useFirestore } from "@/firebase";
-import { collection, addDoc, doc, updateDoc, increment } from "firebase/firestore";
 import { Purchase, Product } from "@/lib/types";
 import { format } from "date-fns";
 import { toast } from "@/hooks/use-toast";
@@ -40,18 +37,14 @@ import {
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
+import { DUMMY_PRODUCTS, DUMMY_PURCHASES } from "@/lib/mock-data";
 
 export default function ProcurementPage() {
-  const firestore = useFirestore();
-  const purchasesQuery = useMemo(() => firestore ? collection(firestore, 'purchases') : null, [firestore]);
-  const productsQuery = useMemo(() => firestore ? collection(firestore, 'products') : null, [firestore]);
-  
-  const { data: purchases, loading } = useCollection<Purchase>(purchasesQuery);
-  const { data: products } = useCollection<Product>(productsQuery);
+  const [purchases, setPurchases] = useState<Purchase[]>(DUMMY_PURCHASES);
+  const products = DUMMY_PRODUCTS;
 
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddOpen, setIsAddOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
 
   const [newPurchase, setNewPurchase] = useState({
     supplierName: "",
@@ -62,7 +55,6 @@ export default function ProcurementPage() {
   });
 
   const filteredPurchases = useMemo(() => {
-    if (!purchases) return [];
     return purchases.filter(p => 
       p.supplierName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.invoiceNumber?.toLowerCase().includes(searchQuery.toLowerCase())
@@ -73,13 +65,13 @@ export default function ProcurementPage() {
     filteredPurchases.reduce((acc, p) => acc + p.totalCost, 0)
   , [filteredPurchases]);
 
-  const handleAddPurchase = async () => {
-    if (!firestore || !newPurchase.productId || !newPurchase.quantity || !newPurchase.costPrice) return;
+  const handleAddPurchase = () => {
+    if (!newPurchase.productId || !newPurchase.quantity || !newPurchase.costPrice) return;
 
-    setSaving(true);
-    const selectedProduct = products?.find(p => p.id === newPurchase.productId);
+    const selectedProduct = products.find(p => p.id === newPurchase.productId);
     
-    const purchaseData: any = {
+    const purchaseData: Purchase = {
+      id: `pur-${Date.now()}`,
       supplierName: newPurchase.supplierName,
       invoiceNumber: newPurchase.invoiceNumber,
       items: [{
@@ -93,33 +85,14 @@ export default function ProcurementPage() {
       status: 'Received'
     };
 
-    try {
-      await addDoc(collection(firestore, 'purchases'), purchaseData);
-      
-      const productRef = doc(firestore, 'products', newPurchase.productId);
-      await updateDoc(productRef, {
-        stock: increment(Number(newPurchase.quantity)),
-        costPrice: Number(newPurchase.costPrice)
-      });
-
-      toast({
-        title: "Procurement Logged",
-        description: `Successfully added ${newPurchase.quantity} units of ${selectedProduct?.name}. Inventory updated.`,
-      });
-      setIsAddOpen(false);
-      setNewPurchase({ supplierName: "", invoiceNumber: "", productId: "", quantity: "", costPrice: "" });
-    } catch (e) {
-      toast({
-        title: "Error",
-        description: "Failed to record purchase.",
-        variant: "destructive"
-      });
-    } finally {
-      setSaving(false);
-    }
+    setPurchases(prev => [purchaseData, ...prev]);
+    toast({
+      title: "Procurement Logged (Demo)",
+      description: `Successfully added ${newPurchase.quantity} units of ${selectedProduct?.name}.`,
+    });
+    setIsAddOpen(false);
+    setNewPurchase({ supplierName: "", invoiceNumber: "", productId: "", quantity: "", costPrice: "" });
   };
-
-  if (loading) return <div className="flex h-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
 
   return (
     <div className="space-y-6 p-6 pb-24 overflow-y-auto h-full bg-muted/20 animate-in fade-in duration-500">
@@ -168,8 +141,8 @@ export default function ProcurementPage() {
                       <SelectValue placeholder="Select product to replenish" />
                     </SelectTrigger>
                     <SelectContent>
-                      {products?.map(p => (
-                        <SelectItem key={p.id} value={p.id}>{p.name} (Current: {p.stock})</SelectItem>
+                      {products.map(p => (
+                        <SelectItem key={p.id} value={p.id}>{p.name} (Stock: {p.stock})</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -195,8 +168,8 @@ export default function ProcurementPage() {
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setIsAddOpen(false)}>Cancel</Button>
-                <Button onClick={handleAddPurchase} disabled={saving}>
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <PackageCheck className="h-4 w-4 mr-2" />}
+                <Button onClick={handleAddPurchase}>
+                  <PackageCheck className="h-4 w-4 mr-2" />
                   Confirm Delivery
                 </Button>
               </DialogFooter>

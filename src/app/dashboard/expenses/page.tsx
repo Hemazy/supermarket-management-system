@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { ExpenseDialog } from "@/components/expenses/expense-dialog";
 import { 
   Table, 
@@ -14,20 +14,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { 
   Search, 
-  Filter, 
   Download, 
   Wallet, 
   Calendar as CalendarIcon,
   MoreVertical,
-  Edit2,
   Trash2,
   ArrowRight,
   AlertCircle,
-  TrendingUp,
-  Loader2
+  TrendingUp
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { EXPENSE_CATEGORIES } from "@/lib/mock-data";
+import { EXPENSE_CATEGORIES, DUMMY_EXPENSES } from "@/lib/mock-data";
 import { Expense } from "@/lib/types";
 import { 
   DropdownMenu,
@@ -45,27 +42,16 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
-import { useCollection, useFirestore } from "@/firebase";
-import { collection, doc, deleteDoc, updateDoc } from "firebase/firestore";
 
 export default function ExpensesPage() {
-  const firestore = useFirestore();
-  const expensesQuery = useMemo(() => firestore ? collection(firestore, 'expenses') : null, [firestore]);
-  const { data: expenses, loading } = useCollection<Expense>(expensesQuery);
-
-  const [mounted, setMounted] = useState(false);
+  const [expenses, setExpenses] = useState<Expense[]>(DUMMY_EXPENSES);
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
   const MONTHLY_BUDGET = 1500000;
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
   const filteredExpenses = useMemo(() => {
-    if (!expenses) return [];
     return expenses.filter(exp => {
       const matchesSearch = exp.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                             exp.description?.toLowerCase().includes(searchQuery.toLowerCase());
@@ -83,42 +69,22 @@ export default function ExpensesPage() {
     return Math.min(100, (totalExpense / MONTHLY_BUDGET) * 100);
   }, [totalExpense]);
 
-  const handleDelete = async (id: string) => {
-    if (!firestore) return;
-    try {
-      await deleteDoc(doc(firestore, 'expenses', id));
-      toast({
-        title: "Record Deleted",
-        description: "Expense record has been voided.",
-      });
-    } catch (e) {
-      toast({
-        title: "Error",
-        variant: "destructive",
-        description: "Could not delete record."
-      });
-    }
+  const handleDelete = (id: string) => {
+    setExpenses(prev => prev.filter(e => e.id !== id));
+    toast({
+      title: "Record Deleted (Demo)",
+      description: "Expense record has been voided.",
+    });
   };
 
-  const toggleStatus = async (expense: Expense) => {
-    if (!firestore) return;
+  const toggleStatus = (expense: Expense) => {
     const newStatus = expense.status === 'Paid' ? 'Pending' : 'Paid';
-    try {
-      await updateDoc(doc(firestore, 'expenses', expense.id), { status: newStatus });
-      toast({
-        title: "Status Updated",
-        description: `Expense set to ${newStatus}.`,
-      });
-    } catch (e) {
-      toast({
-        title: "Error",
-        variant: "destructive",
-        description: "Update failed."
-      });
-    }
+    setExpenses(prev => prev.map(e => e.id === expense.id ? { ...e, status: newStatus } : e));
+    toast({
+      title: "Status Updated (Demo)",
+      description: `Expense set to ${newStatus}.`,
+    });
   };
-
-  if (!mounted || loading) return <div className="flex h-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
 
   return (
     <div className="space-y-6 p-6 pb-24 overflow-y-auto h-full bg-muted/20 animate-in fade-in duration-500">
@@ -161,13 +127,13 @@ export default function ExpensesPage() {
 
         <Card className="bg-white border-none shadow-sm hover:translate-y-[-4px] transition-all animate-in zoom-in-95 duration-700 delay-100 hover:shadow-md">
           <CardContent className="p-6 flex items-center gap-4 h-full">
-            <div className="p-4 bg-blue-50 text-blue-600 rounded-2xl group-hover:scale-110 transition-transform">
+            <div className="p-4 bg-blue-50 text-blue-600 rounded-2xl">
               <Wallet className="h-8 w-8" />
             </div>
             <div>
               <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Pending Liabilities</p>
               <p className="text-3xl font-black font-headline text-primary">
-                ₦{expenses?.filter(e => e.status === 'Pending').reduce((s, e) => s + e.amount, 0).toLocaleString()}
+                ₦{expenses.filter(e => e.status === 'Pending').reduce((s, e) => s + e.amount, 0).toLocaleString()}
               </p>
               <p className="text-[10px] text-muted-foreground font-medium mt-1">Due within current cycle</p>
             </div>
@@ -176,7 +142,7 @@ export default function ExpensesPage() {
 
         <Card className="bg-white border-none shadow-sm hover:translate-y-[-4px] transition-all animate-in zoom-in-95 duration-700 delay-200 hover:shadow-md">
           <CardContent className="p-6 flex items-center gap-4 h-full">
-            <div className="p-4 bg-yellow-50 text-yellow-600 rounded-2xl group-hover:scale-110 transition-transform">
+            <div className="p-4 bg-yellow-50 text-yellow-600 rounded-2xl">
               <CalendarIcon className="h-8 w-8" />
             </div>
             <div>
@@ -224,10 +190,6 @@ export default function ExpensesPage() {
               <SelectItem value="Pending">Pending</SelectItem>
             </SelectContent>
           </Select>
-
-          <Button variant="outline" size="icon" className="h-10 w-10 bg-white hover:rotate-90 transition-transform shadow-sm">
-            <Filter className="h-4 w-4" />
-          </Button>
         </div>
       </div>
 
@@ -259,7 +221,7 @@ export default function ExpensesPage() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-xs font-medium">
-                    {new Date(expense.date).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+                    {format(new Date(expense.date), "MMM dd, yyyy")}
                   </TableCell>
                   <TableCell className="font-black text-red-600">
                     -₦{expense.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
@@ -276,14 +238,6 @@ export default function ExpensesPage() {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <ExpenseDialog 
-                        expense={expense} 
-                        trigger={
-                          <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted">
-                            <Edit2 className="h-4 w-4" />
-                          </Button>
-                        }
-                      />
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted">

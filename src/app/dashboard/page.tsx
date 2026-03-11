@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { StatsGrid } from "@/components/dashboard/stats-grid";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
@@ -11,13 +11,16 @@ import {
   ShieldAlert, 
   AlertTriangle,
   Database,
-  ArrowUpRight
+  ArrowUpRight,
+  Loader2,
+  CheckCircle2
 } from "lucide-react";
 import Link from "next/link";
 import { useFirestore, useCollection } from "@/firebase";
-import { collection } from "firebase/firestore";
+import { collection, addDoc } from "firebase/firestore";
 import { Product, Order, Expense, FinancialMetric } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/hooks/use-toast";
 
 export default function DashboardPage() {
   const firestore = useFirestore();
@@ -28,6 +31,8 @@ export default function DashboardPage() {
   const { data: products, loading: pLoading } = useCollection<Product>(productsQuery);
   const { data: orders, loading: oLoading } = useCollection<Order>(ordersQuery);
   const { data: expenses, loading: eLoading } = useCollection<Expense>(expensesQuery);
+
+  const [seeding, setSeeding] = useState(false);
 
   const lowStockProducts = useMemo(() => products?.filter(p => p.stock <= (p.minStockLevel || 10)) || [], [products]);
 
@@ -58,12 +63,74 @@ export default function DashboardPage() {
            (!expenses || expenses.length === 0);
   }, [products, orders, expenses, pLoading, oLoading, eLoading]);
 
+  const seedDemoData = async () => {
+    if (!firestore) return;
+    setSeeding(true);
+    
+    try {
+      // 1. Seed Products
+      const productsData = [
+        { name: "Premium Basmati Rice (5kg)", category: "Groceries", price: 12500, costPrice: 9800, stock: 45, minStockLevel: 10, description: "High-quality long grain rice.", image: "https://picsum.photos/seed/rice/400/400" },
+        { name: "Whole Milk 1L", category: "Beverages", price: 1200, costPrice: 850, stock: 8, minStockLevel: 15, description: "Fresh farm whole milk.", image: "https://picsum.photos/seed/milk/400/400" },
+        { name: "Dishwashing Liquid", category: "Household items", price: 2100, costPrice: 1400, stock: 25, minStockLevel: 5, description: "Tough on grease, gentle on hands.", image: "https://picsum.photos/seed/soap/400/400" },
+        { name: "Oatmeal Cookies", category: "Snacks", price: 1800, costPrice: 1100, stock: 12, minStockLevel: 10, description: "Healthy and crunchy oatmeal snack.", image: "https://picsum.photos/seed/cookies/400/400" },
+        { name: "Fresh Baguette", category: "Groceries", price: 850, costPrice: 400, stock: 15, minStockLevel: 20, description: "Daily baked artisanal bread.", image: "https://picsum.photos/seed/bread/400/400" },
+      ];
+      
+      for (const p of productsData) {
+        await addDoc(collection(firestore, 'products'), p);
+      }
+
+      // 2. Seed Staff
+      const staffData = [
+        { name: "Adebayo Ogunlesi", email: "adebayo@marketflow.com", role: "Manager", status: "Active", joinedDate: new Date().toISOString() },
+        { name: "Chidi Okafor", email: "chidi@marketflow.com", role: "Cashier", status: "Active", joinedDate: new Date().toISOString() },
+        { name: "Fatima Yusuf", email: "fatima@marketflow.com", role: "Staff", status: "Active", joinedDate: new Date().toISOString() },
+      ];
+      for (const s of staffData) {
+        await addDoc(collection(firestore, 'staff'), s);
+      }
+
+      // 3. Seed Expenses
+      const expensesData = [
+        { title: "Monthly Rent", amount: 250000, category: "Utilities", date: new Date().toISOString().split('T')[0], status: "Paid", description: "Store space rental" },
+        { title: "Staff Salaries", amount: 450000, category: "Salaries", date: new Date().toISOString().split('T')[0], status: "Pending", description: "Monthly payroll" },
+        { title: "Packaging Supplies", amount: 45000, category: "Packaging", date: new Date().toISOString().split('T')[0], status: "Paid", description: "Biodegradable bags" },
+      ];
+      for (const e of expensesData) {
+        await addDoc(collection(firestore, 'expenses'), e);
+      }
+
+      // 4. Seed Purchases (Procurement)
+      const purchasesData = [
+        { supplierName: "Unilever PLC", invoiceNumber: "INV-001", items: [{ name: "Soap & Cleaners", quantity: 100, costPrice: 500 }], totalCost: 50000, date: new Date().toISOString().split('T')[0], status: "Received" },
+        { supplierName: "Dangote Group", invoiceNumber: "INV-002", items: [{ name: "Sugar & Salt", quantity: 200, costPrice: 350 }], totalCost: 70000, date: new Date().toISOString().split('T')[0], status: "Received" },
+      ];
+      for (const pur of purchasesData) {
+        await addDoc(collection(firestore, 'purchases'), pur);
+      }
+
+      toast({
+        title: "Demo Seeding Complete",
+        description: "Your database has been populated with a full set of supermarket records.",
+      });
+    } catch (e) {
+      toast({
+        title: "Seeding Error",
+        description: "Could not populate database. Check your connection.",
+        variant: "destructive"
+      });
+    } finally {
+      setSeeding(false);
+    }
+  };
+
   return (
     <div className="space-y-8 p-6 pb-24 h-full overflow-y-auto bg-muted/20 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Supermarket Control Center</h1>
-          <p className="text-muted-foreground font-body">Integrated inventory monitoring and wholesale procurement portal.</p>
+          <p className="text-muted-foreground font-body">Integrated inventory monitoring and operational management.</p>
         </div>
         <div className="flex items-center gap-2 px-3 py-1 rounded-full border bg-background text-primary text-xs font-bold shadow-sm">
           <span className="relative flex h-2 w-2">
@@ -74,23 +141,34 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {isDatabaseEmpty && (
+      {isDatabaseEmpty && !pLoading && (
         <Card className="bg-primary/5 border-primary/20 border-dashed border-2 shadow-none animate-in zoom-in-95 duration-700">
-          <CardContent className="p-8 flex flex-col items-center text-center space-y-4">
-            <div className="p-4 bg-primary/10 rounded-full text-primary">
-              <Database className="h-10 w-10" />
+          <CardContent className="p-12 flex flex-col items-center text-center space-y-6">
+            <div className="p-6 bg-primary/10 rounded-full text-primary">
+              <Sparkles className="h-12 w-12" />
             </div>
             <div className="max-w-md space-y-2">
-              <h2 className="text-xl font-bold font-headline">Get Started with MarketFlow</h2>
-              <p className="text-sm text-muted-foreground">
-                Your database is currently empty. You can start by adding products manually or use our developer tools to seed sample data for a quick walkthrough.
+              <h2 className="text-2xl font-bold font-headline">Ready for the Full Experience?</h2>
+              <p className="text-muted-foreground">
+                Your system is connected and ready. We can instantly populate your database with realistic products, staff, and financial records for a complete tour.
               </p>
             </div>
-            <Link href="/dashboard/settings">
-              <Button className="gap-2 font-bold shadow-lg">
-                Go to Database Tools <ArrowUpRight className="h-4 w-4" />
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Button 
+                onClick={seedDemoData} 
+                disabled={seeding} 
+                size="lg" 
+                className="gap-2 font-black shadow-xl min-w-[200px]"
+              >
+                {seeding ? <Loader2 className="h-5 w-5 animate-spin" /> : <Database className="h-5 w-5" />}
+                {seeding ? "Populating..." : "Seed Demo Data"}
               </Button>
-            </Link>
+              <Link href="/dashboard/products">
+                <Button variant="outline" size="lg" className="font-bold">
+                  Add Manually
+                </Button>
+              </Link>
+            </div>
           </CardContent>
         </Card>
       )}
@@ -194,7 +272,7 @@ export default function DashboardPage() {
                 </Link>
               </div>
             ) : (
-              <div className="py-12 text-center text-muted-foreground italic">
+              <div className="py-12 text-center text-muted-foreground italic border border-dashed rounded-lg">
                 All inventory levels are currently stable.
               </div>
             )}

@@ -38,6 +38,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFirestore, useDoc, useCollection } from "@/firebase";
 import { doc, collection } from "firebase/firestore";
 import { Order, Expense } from "@/lib/types";
+import { format } from "date-fns";
 
 export default function AnalyticsPage() {
   const firestore = useFirestore();

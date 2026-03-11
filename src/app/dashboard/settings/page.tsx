@@ -1,6 +1,7 @@
+
 "use client"
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { 
   Card, 
   CardContent, 
@@ -50,7 +51,7 @@ const DEFAULT_SETTINGS = {
 
 export default function SettingsPage() {
   const firestore = useFirestore();
-  const settingsRef = firestore ? doc(firestore, 'settings', 'global') : null;
+  const settingsRef = useMemo(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
   const { data: remoteSettings, loading: remoteLoading } = useDoc<any>(settingsRef);
 
   const [localSettings, setLocalSettings] = useState<any>(DEFAULT_SETTINGS);

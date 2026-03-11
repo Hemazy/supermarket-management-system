@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useMemo, useState } from "react";
@@ -16,7 +17,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useFirestore, useCollection } from "@/firebase";
-import { collection, addDoc, getDocs, writeBatch, doc } from "firebase/firestore";
+import { collection, addDoc, doc, setDoc } from "firebase/firestore";
 import { Product, Order, Expense, FinancialMetric } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
@@ -78,20 +79,21 @@ export default function DashboardPage() {
         await addDoc(collection(firestore, 'staff'), s);
       }
       // 4. Seed Settings
-      await addDoc(collection(firestore, 'settings'), {
-        id: 'global',
+      await setDoc(doc(firestore, 'settings', 'global'), {
         businessName: "MarketFlow Supermarket",
         smeTaxTier: "Small",
-        adminName: "System Administrator"
+        adminName: "System Administrator",
+        currency: "NGN",
+        vatRate: "15.0"
       });
 
       toast({
-        title: "Demo Data Initialized",
-        description: "Your supermarket system is now populated with sample records.",
+        title: "System Initialized",
+        description: "Products, personnel, and operational records have been populated.",
       });
     } catch (error) {
       toast({
-        title: "Seeding Failed",
+        title: "Initialization Failed",
         variant: "destructive"
       });
     } finally {
@@ -107,8 +109,8 @@ export default function DashboardPage() {
     <div className="space-y-8 p-6 pb-24 h-full overflow-y-auto bg-muted/20 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Supermarket Control Center</h1>
-          <p className="text-muted-foreground font-body">Integrated inventory monitoring and operational management.</p>
+          <h1 className="text-3xl font-headline font-bold text-primary tracking-tight">Operational Overview</h1>
+          <p className="text-muted-foreground font-body">Integrated monitoring of inventory, sales, and personnel.</p>
         </div>
         <div className="flex items-center gap-2 px-3 py-1 rounded-full border bg-background text-primary text-xs font-bold shadow-sm">
           <span className="relative flex h-2 w-2">
@@ -123,10 +125,10 @@ export default function DashboardPage() {
         <Card className="bg-primary border-none shadow-xl text-primary-foreground animate-in zoom-in-95 duration-500">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Database className="h-6 w-6" /> Getting Started
+              <Database className="h-6 w-6" /> System Setup Required
             </CardTitle>
             <CardDescription className="text-primary-foreground/80">
-              Welcome to MarketFlow! Your database is currently empty. Initialize with demo products, staff, and records to explore the system.
+              The database is currently empty. Initialize with a full set of supermarket catalog items, personnel accounts, and records to evaluate the management suite.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -136,7 +138,7 @@ export default function DashboardPage() {
               className="bg-white text-primary font-bold hover:bg-white/90"
             >
               {seeding ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />}
-              Initialize Demo Database
+              Initialize System Database
             </Button>
           </CardContent>
         </Card>
@@ -246,12 +248,13 @@ export default function DashboardPage() {
 
         <Card className="bg-white border-none shadow-sm">
           <CardHeader>
-            <CardTitle className="text-lg font-bold">Recent System Events</CardTitle>
-            <CardDescription>Automated replenishment triggers and compliance logs.</CardDescription>
+            <CardTitle className="text-lg font-bold">Audit & Compliance Logs</CardTitle>
+            <CardDescription>Recent system events and automated fiscal assessments.</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
               {[
+                { time: "Just Now", event: "Staff roster audit complete: 3 accounts verified.", icon: ShieldAlert },
                 { time: "Today", event: "Daily stock audit complete: No critical failures found.", icon: Sparkles },
                 { time: "Yesterday", event: "Monthly SME Fiscal Audit summary generated.", icon: ShieldAlert }
               ].map((item, idx) => (

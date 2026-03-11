@@ -25,17 +25,13 @@ import {
   Store, 
   Package, 
   Settings as SettingsIcon,
-  ShieldCheck,
   Save,
   Scale,
-  Loader2,
-  Database,
-  Trash2,
-  AlertTriangle
+  Loader2
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { useFirestore, useDoc } from "@/firebase";
-import { doc, setDoc, collection, addDoc, getDocs, deleteDoc } from "firebase/firestore";
+import { doc, setDoc } from "firebase/firestore";
 
 const DEFAULT_SETTINGS = {
   adminName: 'System Administrator',
@@ -60,7 +56,6 @@ export default function SettingsPage() {
   const [localSettings, setLocalSettings] = useState<any>(DEFAULT_SETTINGS);
   const [mounted, setMounted] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [seeding, setSeeding] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -100,89 +95,6 @@ export default function SettingsPage() {
     }
   };
 
-  const seedDummyData = async () => {
-    if (!firestore) return;
-    setSeeding(true);
-    
-    try {
-      // 1. Seed Products
-      const products = [
-        { name: "Premium Basmati Rice (5kg)", category: "Groceries", price: 12500, costPrice: 9800, stock: 45, minStockLevel: 10, description: "High-quality long grain rice.", image: "https://picsum.photos/seed/rice/400/400" },
-        { name: "Whole Milk 1L", category: "Beverages", price: 1200, costPrice: 850, stock: 8, minStockLevel: 15, description: "Fresh farm whole milk.", image: "https://picsum.photos/seed/milk/400/400" },
-        { name: "Dishwashing Liquid", category: "Household items", price: 2100, costPrice: 1400, stock: 25, minStockLevel: 5, description: "Tough on grease, gentle on hands.", image: "https://picsum.photos/seed/soap/400/400" },
-        { name: "Oatmeal Cookies", category: "Snacks", price: 1800, costPrice: 1100, stock: 12, minStockLevel: 10, description: "Healthy and crunchy oatmeal snack.", image: "https://picsum.photos/seed/cookies/400/400" },
-      ];
-      
-      for (const p of products) {
-        await addDoc(collection(firestore, 'products'), p);
-      }
-
-      // 2. Seed Staff
-      const staff = [
-        { name: "John Doe", email: "john@marketflow.com", role: "Manager", status: "Active", joinedDate: new Date().toISOString() },
-        { name: "Jane Smith", email: "jane@marketflow.com", role: "Cashier", status: "Active", joinedDate: new Date().toISOString() },
-      ];
-      for (const s of staff) {
-        await addDoc(collection(firestore, 'staff'), s);
-      }
-
-      // 3. Seed Expenses
-      const expenses = [
-        { title: "Monthly Rent", amount: 250000, category: "Utilities", date: new Date().toISOString().split('T')[0], status: "Paid", description: "Store space rental" },
-        { title: "Staff Salaries", amount: 450000, category: "Salaries", date: new Date().toISOString().split('T')[0], status: "Pending", description: "Monthly payroll" },
-      ];
-      for (const e of expenses) {
-        await addDoc(collection(firestore, 'expenses'), e);
-      }
-
-      // 4. Seed Purchases
-      const purchases = [
-        { supplierName: "Unilever PLC", invoiceNumber: "INV-001", items: [{ name: "Soap", quantity: 100, costPrice: 500 }], totalCost: 50000, date: new Date().toISOString().split('T')[0], status: "Received" },
-      ];
-      for (const pur of purchases) {
-        await addDoc(collection(firestore, 'purchases'), pur);
-      }
-
-      toast({
-        title: "Database Seeded",
-        description: "Realistic dummy data has been added to all modules.",
-      });
-    } catch (e) {
-      toast({
-        title: "Seeding Failed",
-        variant: "destructive"
-      });
-    } finally {
-      setSeeding(false);
-    }
-  };
-
-  const clearDatabase = async () => {
-    if (!firestore || !confirm("Are you absolutely sure? This will delete all products, orders, expenses, and staff records.")) return;
-    
-    setSeeding(true);
-    try {
-      const collections = ['products', 'orders', 'expenses', 'staff', 'purchases'];
-      for (const coll of collections) {
-        const snap = await getDocs(collection(firestore, coll));
-        for (const d of snap.docs) {
-          await deleteDoc(doc(firestore, coll, d.id));
-        }
-      }
-      toast({
-        title: "Database Cleared",
-        description: "All records have been removed from the system.",
-      });
-    } catch (e) {
-      toast({
-        title: "Clear Failed",
-        variant: "destructive"
-      });
-    } finally {
-      setSeeding(false);
-    }
-  };
-
   const updateSetting = (key: string, value: any) => {
     setLocalSettings((prev: any) => ({ ...prev, [key]: value }));
   };
@@ -207,7 +119,6 @@ export default function SettingsPage() {
               { id: 'inventory', label: 'Stock Strategy', icon: Package },
               { id: 'business', label: 'Business Identity', icon: Store },
               { id: 'system', label: 'System Interface', icon: SettingsIcon },
-              { id: 'developer', label: 'Database Tools', icon: Database },
             ].map((item) => (
               <TabsTrigger 
                 key={item.id}
@@ -221,7 +132,6 @@ export default function SettingsPage() {
           </TabsList>
 
           <div className="flex-1 overflow-y-auto pr-2 pb-24 space-y-6">
-            {/* SME Fiscal Compliance */}
             <TabsContent value="fiscal" className="m-0 space-y-6">
               <Card className="border-none shadow-sm bg-white">
                 <CardHeader>
@@ -275,7 +185,6 @@ export default function SettingsPage() {
               </Card>
             </TabsContent>
 
-            {/* Replenishment Strategy */}
             <TabsContent value="inventory" className="m-0 space-y-6">
               <Card className="border-none shadow-sm bg-white">
                 <CardHeader>
@@ -294,13 +203,6 @@ export default function SettingsPage() {
                       />
                       <p className="text-[10px] text-muted-foreground italic">Extra stock level to maintain above minimum for volatile SKUs.</p>
                     </div>
-                    <div className="flex items-center justify-between p-4 bg-red-50 text-red-700 rounded-xl border border-red-100">
-                      <div className="space-y-0.5">
-                        <Label className="font-bold">Critical Stock Alerts</Label>
-                        <p className="text-xs text-red-600/70">Push notifications to Admin when SKU falls below threshold + buffer.</p>
-                      </div>
-                      <Switch checked />
-                    </div>
                   </div>
                 </CardContent>
                 <CardFooter className="bg-muted/20 border-t p-4 flex justify-end">
@@ -311,7 +213,6 @@ export default function SettingsPage() {
               </Card>
             </TabsContent>
 
-            {/* Business Info */}
             <TabsContent value="business" className="m-0 space-y-6">
               <Card className="border-none shadow-sm bg-white">
                 <CardHeader>
@@ -345,7 +246,6 @@ export default function SettingsPage() {
               </Card>
             </TabsContent>
 
-            {/* System Interface */}
             <TabsContent value="system" className="m-0 space-y-6">
               <Card className="border-none shadow-sm bg-white">
                 <CardHeader>
@@ -366,39 +266,6 @@ export default function SettingsPage() {
                 <CardFooter className="bg-muted/20 border-t p-4 flex justify-end">
                   <Button onClick={() => handleSave('System')} className="font-bold">Update Interface</Button>
                 </CardFooter>
-              </Card>
-            </TabsContent>
-
-            {/* Developer Tools */}
-            <TabsContent value="developer" className="m-0 space-y-6">
-              <Card className="border-none shadow-sm bg-white">
-                <CardHeader>
-                  <CardTitle className="text-xl text-destructive flex items-center gap-2">
-                    <AlertTriangle className="h-5 w-5" /> Data Maintenance Tools
-                  </CardTitle>
-                  <CardDescription>Utilities for database seeding and management during testing phase.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="p-4 bg-muted/30 rounded-xl border border-dashed flex flex-col md:flex-row items-center justify-between gap-4">
-                    <div>
-                      <p className="font-bold">Seed Sample Data</p>
-                      <p className="text-xs text-muted-foreground">Populate all modules with realistic supermarket records.</p>
-                    </div>
-                    <Button onClick={seedDummyData} disabled={seeding} className="gap-2 font-bold min-w-[160px]">
-                      {seeding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Database className="h-4 w-4" />} Seed Database
-                    </Button>
-                  </div>
-
-                  <div className="p-4 bg-destructive/5 rounded-xl border border-destructive/20 flex flex-col md:flex-row items-center justify-between gap-4">
-                    <div>
-                      <p className="font-bold text-destructive">Wipe All Records</p>
-                      <p className="text-xs text-destructive/70">Permanently delete all products, orders, expenses, and staff.</p>
-                    </div>
-                    <Button variant="destructive" onClick={clearDatabase} disabled={seeding} className="gap-2 font-bold min-w-[160px]">
-                      {seeding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Clear All Data
-                    </Button>
-                  </div>
-                </CardContent>
               </Card>
             </TabsContent>
           </div>

@@ -11,9 +11,7 @@ import {
   ShieldAlert, 
   AlertTriangle,
   Database,
-  ArrowUpRight,
-  Loader2,
-  CheckCircle2
+  Loader2
 } from "lucide-react";
 import Link from "next/link";
 import { useFirestore, useCollection } from "@/firebase";
@@ -78,7 +76,7 @@ export default function DashboardPage() {
       ];
       
       for (const p of productsData) {
-        await addDoc(collection(firestore, 'products'), p);
+        addDoc(collection(firestore, 'products'), p);
       }
 
       // 2. Seed Staff
@@ -88,7 +86,7 @@ export default function DashboardPage() {
         { name: "Fatima Yusuf", email: "fatima@marketflow.com", role: "Staff", status: "Active", joinedDate: new Date().toISOString() },
       ];
       for (const s of staffData) {
-        await addDoc(collection(firestore, 'staff'), s);
+        addDoc(collection(firestore, 'staff'), s);
       }
 
       // 3. Seed Expenses
@@ -98,7 +96,7 @@ export default function DashboardPage() {
         { title: "Packaging Supplies", amount: 45000, category: "Packaging", date: new Date().toISOString().split('T')[0], status: "Paid", description: "Biodegradable bags" },
       ];
       for (const e of expensesData) {
-        await addDoc(collection(firestore, 'expenses'), e);
+        addDoc(collection(firestore, 'expenses'), e);
       }
 
       // 4. Seed Purchases (Procurement)
@@ -107,17 +105,17 @@ export default function DashboardPage() {
         { supplierName: "Dangote Group", invoiceNumber: "INV-002", items: [{ name: "Sugar & Salt", quantity: 200, costPrice: 350 }], totalCost: 70000, date: new Date().toISOString().split('T')[0], status: "Received" },
       ];
       for (const pur of purchasesData) {
-        await addDoc(collection(firestore, 'purchases'), pur);
+        addDoc(collection(firestore, 'purchases'), pur);
       }
 
       toast({
-        title: "Demo Seeding Complete",
-        description: "Your database has been populated with a full set of supermarket records.",
+        title: "Database Initialized",
+        description: "Your system has been populated with realistic supermarket records.",
       });
     } catch (e) {
       toast({
-        title: "Seeding Error",
-        description: "Could not populate database. Check your connection.",
+        title: "Initialization Error",
+        description: "Could not reach Firestore. Please ensure the service is enabled in your console.",
         variant: "destructive"
       });
     } finally {
@@ -161,7 +159,7 @@ export default function DashboardPage() {
                 className="gap-2 font-black shadow-xl min-w-[200px]"
               >
                 {seeding ? <Loader2 className="h-5 w-5 animate-spin" /> : <Database className="h-5 w-5" />}
-                {seeding ? "Populating..." : "Seed Demo Data"}
+                {seeding ? "Initializing..." : "Initialize Demo Database"}
               </Button>
               <Link href="/dashboard/products">
                 <Button variant="outline" size="lg" className="font-bold">
@@ -262,11 +260,6 @@ export default function DashboardPage() {
                     </div>
                   </div>
                 ))}
-                {lowStockProducts.length > 5 && (
-                  <p className="text-[10px] text-center text-muted-foreground italic pt-2">
-                    +{lowStockProducts.length - 5} more items require attention
-                  </p>
-                )}
                 <Link href="/dashboard/procurement">
                   <Button className="w-full mt-4 font-bold" variant="outline">Open Procurement Portal</Button>
                 </Link>

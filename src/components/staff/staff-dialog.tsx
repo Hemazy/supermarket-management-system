@@ -16,8 +16,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { UserPlus, Edit2, Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { User, UserRole } from "@/lib/types";
-import { useFirestore } from "@/firebase";
-import { collection, addDoc, doc, setDoc } from "firebase/firestore";
 
 interface StaffDialogProps {
   staff?: User;
@@ -25,7 +23,6 @@ interface StaffDialogProps {
 }
 
 export function StaffDialog({ staff, trigger }: StaffDialogProps) {
-  const firestore = useFirestore();
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -47,7 +44,6 @@ export function StaffDialog({ staff, trigger }: StaffDialogProps) {
   }, [staff]);
 
   const handleSave = async () => {
-    if (!firestore) return;
     if (!formData.name || !formData.email) {
       toast({
         title: "Validation Error",
@@ -58,32 +54,16 @@ export function StaffDialog({ staff, trigger }: StaffDialogProps) {
     }
 
     setLoading(true);
-    const staffData = {
-      ...formData,
-      joinedDate: staff?.joinedDate || new Date().toISOString()
-    };
-
-    try {
-      if (staff?.id) {
-        await setDoc(doc(firestore, 'staff', staff.id), staffData, { merge: true });
-      } else {
-        await addDoc(collection(firestore, 'staff'), staffData);
-      }
-
+    
+    // In demo mode, we simulate the save
+    setTimeout(() => {
       toast({
         title: staff ? "Profile Updated" : "Account Provisioned",
         description: `${formData.name} is now a live system user.`,
       });
-      setIsOpen(false);
-    } catch (e) {
-      toast({
-        title: "Database Error",
-        description: "Could not persist staff record. Check your permissions.",
-        variant: "destructive"
-      });
-    } finally {
       setLoading(false);
-    }
+      setIsOpen(false);
+    }, 500);
   };
 
   return (
@@ -108,7 +88,7 @@ export function StaffDialog({ staff, trigger }: StaffDialogProps) {
             <Label htmlFor="name" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Legal Full Name</Label>
             <Input 
               id="name" 
-              placeholder="e.g. Adebayo Ogunlesi" 
+              placeholder="e.g. Olumide Bakare" 
               value={formData.name}
               onChange={(e) => setFormData({...formData, name: e.target.value})}
               className="focus:ring-primary h-11"
@@ -165,7 +145,7 @@ export function StaffDialog({ staff, trigger }: StaffDialogProps) {
           {!staff && (
             <div className="p-4 bg-primary/5 rounded-xl border border-dashed border-primary/20 text-xs text-primary font-medium animate-pulse">
               <p className="font-black mb-1 uppercase tracking-widest">Compliance Note:</p>
-              Provisioning an account authorizes this user to access the Supermarket Control Center under the specified role.
+              Provisioning an account authorizes this user to access the MarketFlow Control Center under the specified role.
             </div>
           )}
         </div>

@@ -9,7 +9,7 @@ import { Product, OrderItem, User } from './types';
  */
 const MOCK_ADMIN_USER: User = {
   id: 'admin-root',
-  name: 'System Administrator',
+  name: 'Ngozi Ezekwesili',
   email: 'admin@marketflow.com',
   role: 'Admin',
   status: 'Active'

@@ -68,8 +68,8 @@ export const DUMMY_PRODUCTS: Product[] = [
 ];
 
 export const DUMMY_EXPENSES: Expense[] = [
-  { id: "exp-1", title: "Main Store Rent", amount: 450000, category: "Others", date: "2024-03-01", status: "Paid", description: "Monthly lease for main sector" },
-  { id: "exp-2", title: "Utility - Power", amount: 85000, category: "Utilities", date: "2024-03-05", status: "Paid", description: "PHCN commercial tariff" },
+  { id: "exp-1", title: "Lekki Store Rent", amount: 450000, category: "Others", date: "2024-03-01", status: "Paid", description: "Monthly lease for Lekki Phase 1 outlet" },
+  { id: "exp-2", title: "Utility - Eko Electric", amount: 85000, category: "Utilities", date: "2024-03-05", status: "Paid", description: "EKEDC commercial tariff" },
   { id: "exp-3", title: "Staff Payroll", amount: 650000, category: "Salaries", date: "2024-03-25", status: "Pending", description: "March salary batch" },
   { id: "exp-4", title: "Packaging Supply", amount: 45000, category: "Packaging", date: "2024-03-10", status: "Paid" }
 ];
@@ -77,14 +77,14 @@ export const DUMMY_EXPENSES: Expense[] = [
 export const DUMMY_STAFF: User[] = [
   { id: "staff-1", name: "Chidi Okafor", email: "chidi@marketflow.com", role: "Manager", status: "Active", joinedDate: "2024-01-15" },
   { id: "staff-2", name: "Fatima Yusuf", email: "fatima@marketflow.com", role: "Cashier", status: "Active", joinedDate: "2024-02-10" },
-  { id: "staff-3", name: "John Doe", email: "john@marketflow.com", role: "Staff", status: "Active", joinedDate: "2024-03-01" },
-  { id: "staff-4", name: "Sarah Smith", email: "sarah@marketflow.com", role: "Admin", status: "Active", joinedDate: "2023-11-20" }
+  { id: "staff-3", name: "Olumide Bakare", email: "olumide@marketflow.com", role: "Staff", status: "Active", joinedDate: "2024-03-01" },
+  { id: "staff-4", name: "Ngozi Ezekwesili", email: "ngozi@marketflow.com", role: "Admin", status: "Active", joinedDate: "2023-11-20" }
 ];
 
 export const DUMMY_ORDERS: Order[] = [
   {
     id: "ord-9921",
-    customerName: "Alice Johnson",
+    customerName: "Aisha Bello",
     items: [{ productId: "prod-1", name: "Premium Basmati Rice", quantity: 2, price: 12500 }],
     subtotal: 25000,
     vat: 3750,
@@ -95,7 +95,7 @@ export const DUMMY_ORDERS: Order[] = [
   },
   {
     id: "ord-9922",
-    customerName: "Bob Williams",
+    customerName: "Emeka Obi",
     items: [{ productId: "prod-2", name: "Whole Milk 1L", quantity: 5, price: 1200 }],
     subtotal: 6000,
     vat: 900,
@@ -103,17 +103,37 @@ export const DUMMY_ORDERS: Order[] = [
     status: "Pending",
     paymentMethod: "Cash",
     createdAt: "2024-03-11T09:15:00Z"
+  },
+  {
+    id: "ord-9923",
+    customerName: "Oluwatobiloba Ajayi",
+    items: [{ productId: "prod-3", name: "Oatmeal Cookies", quantity: 3, price: 2500 }],
+    subtotal: 7500,
+    vat: 1125,
+    totalAmount: 8625,
+    status: "Completed",
+    paymentMethod: "Transfer",
+    createdAt: "2024-03-12T11:45:00Z"
   }
 ];
 
 export const DUMMY_PURCHASES: Purchase[] = [
   {
     id: "pur-1",
-    supplierName: "Unilever PLC",
-    invoiceNumber: "INV-UNI-001",
-    items: [{ productId: "prod-4", name: "Dish Soap 500ml", quantity: 100, costPrice: 1100 }],
-    totalCost: 110000,
+    supplierName: "Dangote Group",
+    invoiceNumber: "INV-DAN-001",
+    items: [{ productId: "prod-1", name: "Premium Basmati Rice", quantity: 100, costPrice: 9000 }],
+    totalCost: 900000,
     date: "2024-03-01",
+    status: "Received"
+  },
+  {
+    id: "pur-2",
+    supplierName: "BUA Foods",
+    invoiceNumber: "INV-BUA-005",
+    items: [{ productId: "prod-5", name: "Fresh Baguette", quantity: 200, costPrice: 350 }],
+    totalCost: 70000,
+    date: "2024-03-05",
     status: "Received"
   }
 ];

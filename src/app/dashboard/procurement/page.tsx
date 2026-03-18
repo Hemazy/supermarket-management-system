@@ -87,8 +87,8 @@ export default function ProcurementPage() {
 
     setPurchases(prev => [purchaseData, ...prev]);
     toast({
-      title: "Procurement Logged (Demo)",
-      description: `Successfully added ${newPurchase.quantity} units of ${selectedProduct?.name}.`,
+      title: "Procurement Logged",
+      description: `Successfully added ${newPurchase.quantity} units from ${newPurchase.supplierName}.`,
     });
     setIsAddOpen(false);
     setNewPurchase({ supplierName: "", invoiceNumber: "", productId: "", quantity: "", costPrice: "" });
@@ -101,7 +101,7 @@ export default function ProcurementPage() {
           <h1 className="text-3xl font-headline font-bold text-primary flex items-center gap-2">
             <Truck className="h-8 w-8" /> Wholesale Procurement
           </h1>
-          <p className="text-muted-foreground font-body">Manage wholesale purchases directly from manufacturers and regional suppliers.</p>
+          <p className="text-muted-foreground font-body">Manage wholesale purchases directly from manufacturers like Dangote and BUA.</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" className="gap-2 bg-white">
@@ -121,7 +121,7 @@ export default function ProcurementPage() {
                 <div className="grid gap-2">
                   <Label>Supplier / Manufacturer Name</Label>
                   <Input 
-                    placeholder="e.g. Dangote Refineries, Unilever PLC" 
+                    placeholder="e.g. Dangote Group, BUA Foods, Honeywell" 
                     value={newPurchase.supplierName}
                     onChange={(e) => setNewPurchase({...newPurchase, supplierName: e.target.value})}
                   />
@@ -129,7 +129,7 @@ export default function ProcurementPage() {
                 <div className="grid gap-2">
                   <Label>Invoice Number</Label>
                   <Input 
-                    placeholder="INV-2025-001" 
+                    placeholder="INV-2025-NG-001" 
                     value={newPurchase.invoiceNumber}
                     onChange={(e) => setNewPurchase({...newPurchase, invoiceNumber: e.target.value})}
                   />

@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useSession } from "@/lib/store";
@@ -15,7 +16,8 @@ import {
   Bell,
   Receipt,
   Truck,
-  LayoutGrid
+  LayoutGrid,
+  Menu
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -30,17 +32,32 @@ import {
   SidebarMenuItem, 
   SidebarProvider, 
   SidebarInset,
-  SidebarTrigger,
+  useSidebar,
   SidebarGroup,
   SidebarGroupLabel,
   SidebarGroupContent
 } from "@/components/ui/sidebar";
 
+function CustomSidebarTrigger() {
+  const { toggleSidebar } = useSidebar();
+  
+  return (
+    <Button 
+      variant="ghost" 
+      size="icon" 
+      onClick={toggleSidebar}
+      className="h-9 w-9 rounded-xl hover:bg-primary/5 hover:text-primary transition-all shadow-sm border bg-background"
+    >
+      <Menu className="h-5 w-5" />
+      <span className="sr-only">Toggle Sidebar</span>
+    </Button>
+  );
+}
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { logout } = useSession();
   const router = useRouter();
 
-  // POS Terminal removed from admin navigation as per requirement
   const navigation = [
     { name: 'Overview', href: '/dashboard', icon: LayoutGrid },
     { name: 'Products', href: '/dashboard/products', icon: Package },
@@ -59,11 +76,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <SidebarProvider>
       <div className="flex min-h-screen bg-muted/40 w-full animate-in fade-in duration-500">
-        <Sidebar variant="floating" collapsible="icon">
+        <Sidebar variant="inset" collapsible="icon">
           <SidebarHeader className="h-16 flex items-center px-4">
             <Link href="/" className="flex items-center gap-3 group px-2">
               <div className="bg-primary p-2 rounded-xl group-hover:rotate-6 transition-all duration-300 shadow-lg shadow-primary/20">
-                <Boxes className="h-6 w-6 text-primary-foreground" />
+                <Boxes className="h-5 w-5 text-primary-foreground" />
               </div>
               <div className="flex flex-col group-data-[collapsible=icon]:hidden">
                 <span className="text-sm font-headline font-black text-primary tracking-tight leading-none">
@@ -117,7 +134,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <SidebarInset className="flex flex-col">
           <header className="h-16 flex items-center justify-between px-6 border-b bg-background/80 backdrop-blur-md sticky top-0 z-50">
             <div className="flex items-center gap-4">
-              <SidebarTrigger className="hover:bg-muted transition-colors" />
+              <CustomSidebarTrigger />
               <Separator orientation="vertical" className="h-4" />
               <div className="flex items-center gap-2">
                 <h2 className="text-xs font-black text-primary uppercase tracking-wider">Admin Portal</h2>

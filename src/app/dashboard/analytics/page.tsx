@@ -39,31 +39,23 @@ const SAMPLE_CHART_DATA = [
 ];
 
 export default function AnalyticsPage() {
-  const orders = DUMMY_ORDERS;
-  const expenses = DUMMY_EXPENSES;
-
   const [aiSummary, setAiSummary] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Using dummy data directly for zero-config demonstration
   const financialStats = useMemo(() => {
     const revenue = 1250000;
-    const opEx = expenses.reduce((acc, e) => acc + e.amount, 0) || 850000;
+    const opEx = DUMMY_EXPENSES.reduce((acc, e) => acc + e.amount, 0);
     const netProfit = Math.max(0, revenue - opEx);
-
-    let taxRate = 0.20; // Medium SME Tier for Demo
-    let tier = 'Medium';
-
+    let taxRate = 0.20; // Medium SME Tier
+    
     return {
       revenue,
       expenses: opEx,
       netProfit,
       tax: netProfit * taxRate,
-      tier: tier
+      tier: 'Medium'
     };
-  }, [expenses]);
-
-  const chartData = useMemo(() => {
-    return SAMPLE_CHART_DATA;
   }, []);
 
   const generateSummary = async () => {
@@ -164,7 +156,7 @@ export default function AnalyticsPage() {
             </CardHeader>
             <CardContent className="h-full pb-16">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData}>
+                <LineChart data={SAMPLE_CHART_DATA}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eee" />
                   <XAxis dataKey="date" tick={{fontSize: 10}} />
                   <YAxis tick={{fontSize: 10}} />
@@ -186,7 +178,7 @@ export default function AnalyticsPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="compliance" className="space-y-6 m-0">
+        <TabsContent value="compliance" className="m-0 space-y-6">
           <div className="grid gap-6 lg:grid-cols-2">
             <Card className="shadow-sm border-none bg-white">
               <CardHeader>

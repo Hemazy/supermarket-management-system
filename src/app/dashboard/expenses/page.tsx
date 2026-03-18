@@ -90,11 +90,11 @@ export default function ExpensesPage() {
   return (
     <div className="space-y-6 p-6 pb-24 overflow-y-auto h-full bg-muted/20 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="animate-in slide-in-from-left duration-700">
+        <div>
           <h1 className="text-3xl font-headline font-bold text-primary">Expense Management</h1>
           <p className="text-muted-foreground font-body">Track, categorize and audit operational costs to optimize margins.</p>
         </div>
-        <div className="flex gap-2 animate-in slide-in-from-right duration-700">
+        <div className="flex gap-2">
           <Button variant="outline" className="gap-2 bg-white hover:scale-105 transition-all shadow-sm">
             <Download className="h-4 w-4" /> Export Report
           </Button>
@@ -103,7 +103,7 @@ export default function ExpensesPage() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        <Card className="bg-white border-none shadow-sm relative overflow-hidden animate-in zoom-in-95 duration-700 hover:shadow-md transition-all">
+        <Card className="bg-white border-none shadow-sm relative overflow-hidden hover:shadow-md transition-all">
           <CardContent className="p-6">
             <div className="flex justify-between items-start mb-4">
               <div className="space-y-1">
@@ -126,7 +126,7 @@ export default function ExpensesPage() {
           </CardContent>
         </Card>
 
-        <Card className="bg-white border-none shadow-sm hover:translate-y-[-4px] transition-all animate-in zoom-in-95 duration-700 delay-100 hover:shadow-md">
+        <Card className="bg-white border-none shadow-sm hover:translate-y-[-4px] transition-all hover:shadow-md">
           <CardContent className="p-6 flex items-center gap-4 h-full">
             <div className="p-4 bg-blue-50 text-blue-600 rounded-2xl">
               <Wallet className="h-8 w-8" />
@@ -141,7 +141,7 @@ export default function ExpensesPage() {
           </CardContent>
         </Card>
 
-        <Card className="bg-white border-none shadow-sm hover:translate-y-[-4px] transition-all animate-in zoom-in-95 duration-700 delay-200 hover:shadow-md">
+        <Card className="bg-white border-none shadow-sm hover:translate-y-[-4px] transition-all hover:shadow-md">
           <CardContent className="p-6 flex items-center gap-4 h-full">
             <div className="p-4 bg-yellow-50 text-yellow-600 rounded-2xl">
               <CalendarIcon className="h-8 w-8" />
@@ -157,7 +157,7 @@ export default function ExpensesPage() {
         </Card>
       </div>
 
-      <div className="flex flex-col lg:flex-row items-center gap-4 bg-card p-4 rounded-xl border shadow-sm animate-in slide-in-from-bottom duration-700">
+      <div className="flex flex-col lg:flex-row items-center gap-4 bg-card p-4 rounded-xl border shadow-sm">
         <div className="relative flex-1 w-full">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input 
@@ -194,7 +194,7 @@ export default function ExpensesPage() {
         </div>
       </div>
 
-      <div className="rounded-xl border bg-white overflow-hidden shadow-sm animate-in fade-in duration-1000">
+      <div className="rounded-xl border bg-white overflow-hidden shadow-sm">
         <Table>
           <TableHeader className="bg-muted/30">
             <TableRow>

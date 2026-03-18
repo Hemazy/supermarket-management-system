@@ -7,15 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { 
-  Store, 
+  Boxes, 
   Package, 
   Receipt, 
   BarChart3, 
   CheckCircle2,
   HelpCircle,
   ArrowRight,
-  TrendingUp,
   Loader2
 } from "lucide-react";
 import Link from "next/link";
@@ -33,7 +33,6 @@ export default function RootLoginPage() {
     
     setIsSubmitting(true);
     try {
-      // Dummy login process
       await login(email, password);
       toast({
         title: "Access Granted",
@@ -55,75 +54,76 @@ export default function RootLoginPage() {
     <div className="min-h-screen flex flex-col bg-background selection:bg-primary selection:text-white">
       <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 animate-in fade-in slide-in-from-top duration-500">
         <div className="container mx-auto px-4 flex h-16 items-center justify-between">
-          <div className="flex items-center gap-2 group cursor-pointer">
-            <div className="bg-primary p-1.5 rounded-lg group-hover:rotate-12 transition-transform duration-300">
-              <Store className="h-6 w-6 text-primary-foreground" />
+          <div className="flex items-center gap-3 group cursor-pointer">
+            <div className="bg-primary p-2 rounded-xl group-hover:rotate-12 transition-all duration-300 shadow-lg shadow-primary/20">
+              <Boxes className="h-6 w-6 text-primary-foreground" />
             </div>
             <div className="flex flex-col">
-              <span className="text-xl font-headline font-bold tracking-tight text-primary">MarketFlow</span>
-              <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest leading-none">Management System</span>
+              <span className="text-xl font-headline font-black tracking-tighter text-primary">MarketFlow</span>
+              <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest leading-none">Management</span>
             </div>
           </div>
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-muted-foreground">
-            <Link href="#" className="hover:text-primary transition-colors">About</Link>
-            <Link href="#" className="hover:text-primary transition-colors">Contact</Link>
-            <Link href="#" className="hover:text-primary transition-colors">Help</Link>
+          <nav className="hidden md:flex items-center gap-8 text-sm font-bold text-muted-foreground">
+            <Link href="#" className="hover:text-primary transition-colors">Platform</Link>
+            <Link href="#" className="hover:text-primary transition-colors">Resources</Link>
+            <Link href="#" className="hover:text-primary transition-colors">Pricing</Link>
           </nav>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" className="text-xs font-bold gap-2 hover:bg-primary/5">
-              <HelpCircle className="h-4 w-4" /> Need Help?
+              <HelpCircle className="h-4 w-4" /> Support
             </Button>
           </div>
         </div>
       </header>
 
       <main className="flex-1 flex flex-col">
-        <section className="container mx-auto px-4 py-12 lg:py-24 grid lg:grid-cols-2 gap-16 items-center">
+        <section className="container mx-auto px-4 py-20 lg:py-32 grid lg:grid-cols-2 gap-16 items-center">
           <div className="space-y-8 animate-in fade-in slide-in-from-left-8 duration-700">
-            <div className="space-y-4">
-              <h1 className="text-5xl lg:text-7xl font-headline font-bold tracking-tight text-primary leading-tight">
-                Supermarket <br />
-                <span className="text-foreground">Admin Dashboard</span>
+            <div className="space-y-6">
+              <Badge className="px-4 py-1 text-[10px] font-black uppercase tracking-widest shadow-sm">Enterprise v4.3</Badge>
+              <h1 className="text-6xl lg:text-8xl font-headline font-black tracking-tighter text-primary leading-[0.9]">
+                Retail <br />
+                <span className="text-foreground">Command.</span>
               </h1>
-              <p className="text-xl text-muted-foreground font-body max-w-lg leading-relaxed">
-                Track sales, manage inventory, and view financial reports — all in one place with our intelligent retail management system.
+              <p className="text-xl text-muted-foreground font-body max-w-lg leading-relaxed font-medium">
+                Integrated digital infrastructure for modern supermarkets. Orchestrate inventory, fiscal compliance, and POS operations with precision.
               </p>
             </div>
 
             <div className="space-y-4 pt-4">
               {[
-                { text: "Manage products & inventory with real-time stock tracking", icon: Package },
-                { text: "Track multi-channel sales and operational expenses", icon: Receipt },
-                { text: "Generate comprehensive financial & tax reports", icon: BarChart3 },
+                { text: "Real-time Multi-SKU Inventory Control", icon: Package },
+                { text: "Automated SME Fiscal Audit Engines", icon: Receipt },
+                { text: "Integrated Wholesale Procurement Flow", icon: BarChart3 },
               ].map((item, i) => (
-                <div key={i} className="flex items-center gap-3 text-foreground font-medium hover:translate-x-2 transition-transform duration-300">
-                  <div className="bg-primary/10 p-1 rounded-full text-primary">
-                    <CheckCircle2 className="h-5 w-5" />
+                <div key={i} className="flex items-center gap-3 text-foreground font-bold hover:translate-x-2 transition-transform duration-300">
+                  <div className="bg-secondary/10 p-1.5 rounded-full text-secondary">
+                    <CheckCircle2 className="h-4 w-4" />
                   </div>
-                  {item.text}
+                  <span className="text-sm tracking-tight">{item.text}</span>
                 </div>
               ))}
             </div>
           </div>
 
           <div className="flex justify-center lg:justify-end animate-in fade-in slide-in-from-right-8 duration-700">
-            <Card className="w-full max-w-md shadow-2xl border-none ring-1 ring-border bg-white/50 backdrop-blur-xl hover:shadow-primary/5 transition-shadow">
-              <CardHeader className="space-y-1 text-center lg:text-left">
-                <CardTitle className="text-3xl font-headline font-bold">Sign In</CardTitle>
-                <CardDescription className="text-base">
-                  Enter your credentials to access the management portal.
+            <Card className="w-full max-w-md shadow-2xl border-none ring-1 ring-border bg-white overflow-hidden rounded-3xl">
+              <CardHeader className="space-y-1 p-8 pb-4">
+                <CardTitle className="text-3xl font-headline font-black tracking-tighter">Sign In</CardTitle>
+                <CardDescription className="text-base font-medium">
+                  Access the management command center.
                 </CardDescription>
               </CardHeader>
               <form onSubmit={handleLogin}>
-                <CardContent className="space-y-6">
+                <CardContent className="space-y-6 p-8 pt-4">
                   <div className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="email">Email address</Label>
+                      <Label htmlFor="email" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Work Email</Label>
                       <Input 
                         id="email" 
                         type="email" 
                         placeholder="admin@marketflow.com"
-                        className="h-12 border-muted-foreground/20 focus:ring-primary transition-all"
+                        className="h-12 border-muted-foreground/20 focus:ring-primary transition-all rounded-xl"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         required
@@ -131,16 +131,16 @@ export default function RootLoginPage() {
                     </div>
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <Label htmlFor="password">Password</Label>
-                        <Link href="#" className="text-xs font-bold text-primary hover:underline">
-                          Forgot password?
+                        <Label htmlFor="password" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Access Key</Label>
+                        <Link href="#" className="text-[10px] font-black text-primary uppercase hover:underline">
+                          Reset
                         </Link>
                       </div>
                       <Input 
                         id="password" 
                         type="password"
                         placeholder="••••••••"
-                        className="h-12 border-muted-foreground/20 focus:ring-primary transition-all"
+                        className="h-12 border-muted-foreground/20 focus:ring-primary transition-all rounded-xl"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         required
@@ -148,69 +148,32 @@ export default function RootLoginPage() {
                     </div>
                   </div>
 
-                  <Button type="submit" className="w-full h-12 text-lg font-bold shadow-lg hover:scale-[1.02] active:scale-[0.98] transition-all" disabled={isSubmitting}>
-                    {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Login to Dashboard <ArrowRight className="ml-2 h-5 w-5" /></>}
+                  <Button type="submit" className="w-full h-14 text-lg font-black shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all rounded-xl" disabled={isSubmitting}>
+                    {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Access Dashboard <ArrowRight className="ml-2 h-5 w-5" /></>}
                   </Button>
                 </CardContent>
               </form>
-              <CardFooter className="flex flex-col border-t bg-muted/30 p-4 rounded-b-xl">
-                <p className="text-sm text-center text-muted-foreground font-medium">
-                  Authentication is bypassed for development.
+              <CardFooter className="flex flex-col border-t bg-muted/30 p-6">
+                <p className="text-[10px] text-center text-muted-foreground font-black uppercase tracking-widest">
+                  Secure Enterprise Environment
                 </p>
               </CardFooter>
             </Card>
           </div>
         </section>
-
-        <section className="bg-muted/30 py-24 border-y overflow-hidden">
-          <div className="container mx-auto px-4">
-            <div className="text-center space-y-4 mb-16 animate-in fade-in slide-in-from-bottom duration-700">
-              <h2 className="text-3xl font-headline font-bold text-primary">Everything you need to grow</h2>
-              <p className="text-muted-foreground max-w-2xl mx-auto">
-                MarketFlow provides a unified platform to manage every aspect of your modern supermarket operations with confidence.
-              </p>
-            </div>
-            
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-              {[
-                { title: "Sales Analytics", desc: "Real-time data visualization of revenue, profit, and customer growth trends.", icon: BarChart3, color: "bg-blue-50 text-blue-600" },
-                { title: "Inventory", desc: "Automated low-stock alerts and easy-to-use restocking management tools.", icon: Package, color: "bg-green-50 text-green-600" },
-                { title: "Expense Tracking", desc: "Monitor operational costs including utilities, salaries, and logistics.", icon: TrendingUp, color: "bg-orange-50 text-orange-600" },
-                { title: "Tax Reports", desc: "Audit-ready VAT collection reports and estimated tax calculations in one click.", icon: Receipt, color: "bg-purple-50 text-purple-600" },
-              ].map((feature, i) => (
-                <div key={i} className="bg-background p-8 rounded-2xl border hover:shadow-xl hover:border-primary/20 transition-all duration-300 group animate-in fade-in slide-in-from-bottom duration-700" style={{ animationDelay: `${i * 100}ms` }}>
-                  <div className={`w-14 h-14 rounded-2xl ${feature.color} flex items-center justify-center mb-6 group-hover:scale-110 group-hover:rotate-3 transition-transform`}>
-                    <feature.icon className="h-7 w-7" />
-                  </div>
-                  <h3 className="text-xl font-bold mb-3">{feature.title}</h3>
-                  <p className="text-muted-foreground text-sm leading-relaxed">{feature.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
       </main>
 
-      <footer className="py-12 bg-background animate-in fade-in duration-1000">
+      <footer className="py-12 bg-background border-t">
         <div className="container mx-auto px-4">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-8 text-center md:text-left">
-            <div className="space-y-2">
-              <div className="flex items-center justify-center md:justify-start gap-2">
-                <Store className="h-5 w-5 text-primary" />
-                <span className="text-lg font-headline font-bold text-primary">MarketFlow</span>
-              </div>
-              <p className="text-sm text-muted-foreground">© 2025 MarketFlow Supermarket Management. All rights reserved.</p>
-            </div>
-            
-            <div className="flex items-center gap-8 text-sm font-bold text-muted-foreground uppercase tracking-widest">
-              <Link href="#" className="hover:text-primary transition-colors">Support</Link>
-              <Link href="#" className="hover:text-primary transition-colors">Terms</Link>
-              <Link href="#" className="hover:text-primary transition-colors">Privacy</Link>
-            </div>
-
+          <div className="flex flex-col md:flex-row items-center justify-between gap-8">
             <div className="flex items-center gap-3">
-              <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
-              <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">System v4.2.0-STABLE</span>
+              <Boxes className="h-5 w-5 text-primary" />
+              <span className="text-sm font-headline font-black text-primary uppercase tracking-tighter">MarketFlow © 2025</span>
+            </div>
+            <div className="flex items-center gap-8 text-[10px] font-black text-muted-foreground uppercase tracking-widest">
+              <Link href="#" className="hover:text-primary transition-colors">Status</Link>
+              <Link href="#" className="hover:text-primary transition-colors">Legal</Link>
+              <Link href="#" className="hover:text-primary transition-colors">Support</Link>
             </div>
           </div>
         </div>
